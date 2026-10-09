@@ -769,7 +769,12 @@ namespace Northtropic.Services
                     {
                         return $"重力公式等价：已自动识别重力与质量关系 G=mg 及其移项等价性，对应标准公式 [{correct}]";
                     }
-                    if (cleanU.Contains("p1") || cleanC.Contains("p1") || cleanU.Contains("v1") || cleanC.Contains("v1") || cleanU.Contains("t1") || cleanC.Contains("t1"))
+                    if (cleanU.Contains("p1/t1") || cleanC.Contains("p1/t1") || cleanU.Contains("p1v1") || cleanC.Contains("p1v1") ||
+                        cleanU.Contains("v1/t1") || cleanC.Contains("v1/t1") || cleanU.Contains("p1/p2") || cleanC.Contains("p1/p2") ||
+                        cleanU.Contains("v1/v2") || cleanC.Contains("v1/v2") || cleanU.Contains("t1/t2") || cleanC.Contains("t1/t2") ||
+                        cleanU.Contains("pv=c") || cleanC.Contains("pv=c") || cleanU.Contains("p/t=c") || cleanC.Contains("p/t=c") ||
+                        cleanU.Contains("v/t=c") || cleanC.Contains("v/t=c") || cleanU.Contains("p1v1/t1") || cleanC.Contains("p1v1/t1") ||
+                        cleanU.Contains("p1v1t2") || cleanC.Contains("p1v1t2"))
                     {
                         return $"理想气体状态与实验定律等价：已自动识别理想气体分态状态方程或玻意耳/查理/盖-吕萨克定律等价形式，对应标准公式 [{correct}]";
                     }
@@ -788,6 +793,46 @@ namespace Northtropic.Services
                         (cleanU.Contains("c(h+)") && cleanU.Contains("c(oh-)")) || (cleanC.Contains("c(h+)") && cleanC.Contains("c(oh-)")))
                     {
                         return $"水的离子积常数等价：已自动识别水的离子积 Kw=[H+][OH-] 及其常数值 1.0×10^-14 表达等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("hν") || cleanC.Contains("hν") || cleanU.Contains("ek=hf") || cleanC.Contains("ek=hf") || cleanU.Contains("ek=hν") || cleanC.Contains("ek=hν") || cleanU.Contains("ek=hc/λ") || cleanC.Contains("ek=hc/λ") || cleanU.Contains("hf-w0") || cleanC.Contains("hf-w0"))
+                    {
+                        return $"光电效应方程等价：已自动识别爱因斯坦光电效应方程 Ek=hν-W0 及其极限波长与代数变形等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("λ=h/p") || cleanC.Contains("λ=h/p") || cleanU.Contains("p=h/λ") || cleanC.Contains("p=h/λ") || cleanU.Contains("h=pλ") || cleanC.Contains("h=pλ") || cleanU.Contains("λ=h/(mv)") || cleanC.Contains("λ=h/(mv)") || cleanU.Contains("mv=h/λ") || cleanC.Contains("mv=h/λ"))
+                    {
+                        return $"德布罗意物质波关系等价：已自动识别物质波长 λ=h/p 及动量转换代数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=mc²") || cleanC.Contains("e=mc²") || cleanU.Contains("mc²=e") || cleanC.Contains("mc²=e") || cleanU.Contains("m=e/c²") || cleanC.Contains("m=e/c²") || cleanU.Contains("δe=δmc²") || cleanC.Contains("δe=δmc²") || cleanU.Contains("δm=δe/c²") || cleanC.Contains("δm=δe/c²"))
+                    {
+                        return $"质能方程等价：已自动识别爱因斯坦质能守恒方程 E=mc² 及其静质量/释放能量变体等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("δu=w+q") || cleanC.Contains("δu=w+q") || cleanU.Contains("δu=q+w") || cleanC.Contains("δu=q+w") || cleanU.Contains("w+q=δu") || cleanC.Contains("w+q=δu") || cleanU.Contains("q=δu-w") || cleanC.Contains("q=δu-w") || cleanU.Contains("w=δu-q") || cleanC.Contains("w=δu-q"))
+                    {
+                        return $"热力学第一定律等价：已自动识别热力学第一定律 ΔU=W+Q 内能增量、做功与吸收热量等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("i²rt") || cleanC.Contains("i²rt") || cleanU.Contains("q=i²rt") || cleanC.Contains("q=i²rt") || cleanU.Contains("u²t/r") || cleanC.Contains("u²t/r") || cleanU.Contains("(u²t)/r") || cleanC.Contains("(u²t)/r") || cleanU.Contains("q=uit") || cleanC.Contains("q=uit"))
+                    {
+                        return $"焦耳定律公式等价：已自动识别电热公式 Q=I²Rt、Q=UIt 与 Q=U²t/R 参数移项等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ft=δp") || cleanC.Contains("ft=δp") || cleanU.Contains("δp=ft") || cleanC.Contains("δp=ft") || cleanU.Contains("i=δp") || cleanC.Contains("i=δp") || cleanU.Contains("ft=mv2-mv1") || cleanC.Contains("ft=mv2-mv1") || cleanU.Contains("ft=p2-p1") || cleanC.Contains("ft=p2-p1"))
+                    {
+                        return $"动量定理公式等价：已自动识别冲量与动量定理 Ft=Δp 及其分量代数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("n=v/vm") || cleanC.Contains("n=v/vm") || cleanU.Contains("v=nvm") || cleanC.Contains("v=nvm") || cleanU.Contains("vm=v/n") || cleanC.Contains("vm=v/n") || cleanU.Contains("n=m/m") || cleanC.Contains("n=m/m") || cleanU.Contains("m=nm") || cleanC.Contains("m=nm") || cleanU.Contains("n=n/na") || cleanC.Contains("n=n/na"))
+                    {
+                        return $"物质的量与摩尔量公式等价：已自动识别物质的量基本转化关系 n=V/Vm 与 n=m/M 等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("f浮=ρ液gv排") || cleanC.Contains("f浮=ρ液gv排") || cleanU.Contains("f浮=ρgv") || cleanC.Contains("f浮=ρgv") || cleanU.Contains("f浮=g排") || cleanC.Contains("f浮=g排") || cleanU.Contains("f浮=m排g") || cleanC.Contains("f浮=m排g"))
+                    {
+                        return $"阿基米德浮力定律等价：已自动识别浮力原理 F浮=ρ液gV排 与 F浮=G排 符号参数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ek1+ep1") || cleanC.Contains("ek1+ep1") || cleanU.Contains("ek2+ep2") || cleanC.Contains("ek2+ep2") || cleanU.Contains("δek+δep=0") || cleanC.Contains("δek+δep=0") || cleanU.Contains("δek=-δep") || cleanC.Contains("δek=-δep"))
+                    {
+                        return $"机械能守恒定律等价：已自动识别动能与势能守恒关系 Ek1+Ep1=Ek2+Ep2 或 ΔEk+ΔEp=0 等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("gmm/r²") || cleanC.Contains("gmm/r²") || cleanU.Contains("mv²/r") || cleanC.Contains("mv²/r") || cleanU.Contains("gm/r=v²") || cleanC.Contains("gm/r=v²") || cleanU.Contains("√(gm/r)") || cleanC.Contains("√(gm/r)"))
+                    {
+                        return $"万有引力与向心力方程等价：已自动识别引力充当向心力 GMm/r²=mv²/r 及其第一宇宙速度代数等价性，对应标准公式 [{correct}]";
                     }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
@@ -3215,6 +3260,12 @@ namespace Northtropic.Services
                 s = s.Replace("w_{有}", "w有").Replace("w_有", "w有").Replace("w_{总}", "w总").Replace("w_总", "w总").Replace("w_{合}", "w合").Replace("w_合", "w合");
                 s = s.Replace("w_{有用}", "w有").Replace("w_有用", "w有").Replace("w有用", "w有");
                 s = s.Replace("ρ_{液}", "ρ液").Replace("ρ_液", "ρ液").Replace("v_{排}", "v排").Replace("v_排", "v排");
+                s = s.Replace("g_{排}", "g排").Replace("g_排", "g排").Replace("m_{排}", "m排").Replace("m_排", "m排");
+                s = s.Replace("\\Delta m", "δm").Replace("Δm", "δm").Replace("\\Delta p", "δp").Replace("Δp", "δp");
+                s = s.Replace("\\Delta u", "δu").Replace("Δu", "δu").Replace("\\Delta U", "δu").Replace("ΔU", "δu");
+                s = s.Replace("\\Delta e_k", "δek").Replace("Δek", "δek").Replace("\\Delta Ek", "δek").Replace("ΔEk", "δek");
+                s = s.Replace("\\Delta e_p", "δep").Replace("Δep", "δep").Replace("\\Delta Ep", "δep").Replace("ΔEp", "δep");
+                s = s.Replace("\\Delta e", "δe").Replace("Δe", "δe").Replace("\\Delta E", "δe").Replace("ΔE", "δe");
                 s = s.Replace("\\sqrt", "√").Replace("sqrt", "√");
                 s = s.Replace("\\varepsilon_r", "εr").Replace("\\varepsilon", "ε").Replace("\\epsilon", "ε").Replace("ε_r", "εr").Replace("ε_{r}", "εr");
                 s = s.Replace("n_a", "na").Replace("n_{a}", "na").Replace("n_A", "na").Replace("n_{A}", "na");
@@ -3524,11 +3575,13 @@ namespace Northtropic.Services
             };
             if (thermoFirstGroup.Contains(ca) && thermoFirstGroup.Contains(cb)) return true;
 
-            // 39. 爱因斯坦光电效应方程: Ek = hν - W0 <=> hν = Ek + W0 <=> Ek = hν - W <=> hν = W0 + Ek <=> hν = E2 - E1 <=> ΔE = hν
+            // 39. 爱因斯坦光电效应方程: Ek = hν - W0 <=> hν = Ek + W0 <=> Ek = hν - W <=> hν = W0 + Ek <=> hν = E2 - E1 <=> ΔE = hν <=> Ek = hf - W0 <=> Ek = hc/λ - W0
             var photoelectricGroup = new HashSet<string>
             {
-                "ek=hν-w0", "hν-w0=ek", "hν=ek+w0", "ek+w0=hν", "hν=w0+ek", "w0+ek=hν",
+                "ek=hν-w0", "hν-w0=ek", "hν=ek+w0", "ek+w0=hν", "hν=w0+ek", "w0+ek=hν", "w0=hν-ek", "hν-ek=w0",
                 "ek=hν-w", "hν-w=ek", "hν=ek+w", "ek+w=hν", "hν=w+ek", "w+ek=hν",
+                "ek=hf-w0", "hf-w0=ek", "hf=ek+w0", "hf=w0+ek", "ek+w0=hf", "w0+ek=hf", "w0=hf-ek", "hf-ek=w0",
+                "ek=hc/λ-w0", "hc/λ-w0=ek", "hc/λ=ek+w0", "hc/λ=w0+ek", "ek+w0=hc/λ", "w0=hc/λ-ek",
                 "δe=hν", "hν=δe", "hν=e2-e1", "e2-e1=hν"
             };
             if (photoelectricGroup.Contains(ca) && photoelectricGroup.Contains(cb)) return true;
@@ -3550,10 +3603,12 @@ namespace Northtropic.Services
             };
             if (keplerGroup.Contains(ca) && keplerGroup.Contains(cb)) return true;
 
-            // 42. 爱因斯坦质能方程: E = mc² <=> mc² = E <=> ΔE = Δm*c² <=> ΔE = Δmc²
+            // 42. 爱因斯坦质能方程: E = mc² <=> mc² = E <=> ΔE = Δm*c² <=> ΔE = Δmc² <=> m = E/c² <=> c² = E/m
             var massEnergyGroup = new HashSet<string>
             {
-                "e=mc²", "mc²=e", "δe=δmc²", "δmc²=δe", "δe=δm*c²", "δm*c²=δe", "e=m*c²", "m*c²=e"
+                "e=mc²", "mc²=e", "m=e/c²", "e/c²=m", "c²=e/m", "e/m=c²",
+                "δe=δmc²", "δmc²=δe", "δe=δm*c²", "δm*c²=δe", "e=m*c²", "m*c²=e",
+                "δm=δe/c²", "δe/c²=δm", "c²=δe/δm", "δe/δm=c²"
             };
             if (massEnergyGroup.Contains(ca) && massEnergyGroup.Contains(cb)) return true;
 
@@ -3569,8 +3624,9 @@ namespace Northtropic.Services
             // 44. 物质的量与气体摩尔体积: n = V/Vm <=> V = n*Vm <=> n = m/M <=> m = nM <=> c = n/V <=> n = cV
             var molarVolumeGroup = new HashSet<string>
             {
-                "n=v/vm", "v/vm=n", "v=nvm", "nvm=v", "v=n*vm", "n*vm=v",
-                "n=m/m", "m/m=n", "m=nm", "nm=m", "m=n*m", "n*m=m",
+                "n=v/vm", "v/vm=n", "v=nvm", "nvm=v", "v=n*vm", "n*vm=v", "vm=v/n", "v/n=vm", "v=vmn", "vmn=v",
+                "n=m/m", "m/m=n", "m=nm", "nm=m", "m=n*m", "n*m=m", "m=m/n",
+                "n=n/na", "n/na=n", "n=nna", "nna=n", "na=n/n", "n/n=na",
                 "c=n/v", "n/v=c", "n=cv", "cv=n", "n=c*v", "c*v=n"
             };
             if (molarVolumeGroup.Contains(ca) && molarVolumeGroup.Contains(cb)) return true;
@@ -3781,6 +3837,54 @@ namespace Northtropic.Services
                 "[h+][oh-]=10^-14", "10^-14=[h+][oh-]", "[h+][oh-]=1.0*10^-14", "[h+][oh-]=1*10^-14"
             };
             if (waterKwGroup.Contains(ca) && waterKwGroup.Contains(cb)) return true;
+
+            // 64. 德布罗意物质波长关系: λ = h/p <=> p = h/λ <=> h = pλ <=> λ = h/(mv) <=> mv = h/λ <=> h = mvλ
+            var deBroglieGroup = new HashSet<string>
+            {
+                "λ=h/p", "h/p=λ", "p=h/λ", "h/λ=p", "h=pλ", "h=λp", "pλ=h", "λp=h",
+                "λ=h/(mv)", "h/(mv)=λ", "λ=h/mv", "h/mv=λ", "mv=h/λ", "h/λ=mv", "h=mvλ", "mvλ=h"
+            };
+            if (deBroglieGroup.Contains(ca) && deBroglieGroup.Contains(cb)) return true;
+
+            // 65. 焦耳定律与电热公式: Q = I²Rt <=> I²Rt = Q <=> Q = UIt <=> Q = U²t/R
+            var jouleHeatGroup = new HashSet<string>
+            {
+                "q=i²rt", "i²rt=q", "q=i²tr", "i²tr=q", "r=q/(i²t)", "t=q/(i²r)",
+                "q=uit", "uit=q", "q=uti", "uti=q",
+                "q=u²t/r", "u²t/r=q", "q=(u²t)/r", "(u²t)/r=q", "r=u²t/q"
+            };
+            if (jouleHeatGroup.Contains(ca) && jouleHeatGroup.Contains(cb)) return true;
+
+            // 66. 动量定理与冲量: Ft = Δp <=> I = Δp <=> Ft = mv2 - mv1 <=> Ft = p2 - p1
+            var momentumTheoremGroup = new HashSet<string>
+            {
+                "ft=δp", "δp=ft", "i=δp", "δp=i", "i=ft", "ft=i",
+                "ft=p2-p1", "p2-p1=ft", "ft=mv2-mv1", "mv2-mv1=ft", "ft=m(v2-v1)", "m(v2-v1)=ft"
+            };
+            if (momentumTheoremGroup.Contains(ca) && momentumTheoremGroup.Contains(cb)) return true;
+
+            // 67. 阿基米德浮力定律: F浮 = ρ液gV排 <=> F浮 = G排 <=> F浮 = m排g <=> F = ρgv
+            var archimedesBuoyancyGroup = new HashSet<string>
+            {
+                "f浮=ρ液gv排", "ρ液gv排=f浮", "f浮=ρgv", "ρgv=f浮", "f=ρgv", "ρgv=f", "f浮=g排", "g排=f浮", "f浮=m排g", "m排g=f浮"
+            };
+            if (archimedesBuoyancyGroup.Contains(ca) && archimedesBuoyancyGroup.Contains(cb)) return true;
+
+            // 68. 机械能守恒定律: Ek1 + Ep1 = Ek2 + Ep2 <=> ΔEk + ΔEp = 0 <=> ΔEk = -ΔEp
+            var mechEnergyConservationGroup = new HashSet<string>
+            {
+                "ek1+ep1=ek2+ep2", "ep1+ek1=ek2+ep2", "ek1+ep1=ep2+ek2", "ep1+ek1=ep2+ek2", "ek2+ep2=ek1+ep1",
+                "δek+δep=0", "δep+δek=0", "δek=-δep", "-δep=δek", "δep=-δek", "-δek=δep"
+            };
+            if (mechEnergyConservationGroup.Contains(ca) && mechEnergyConservationGroup.Contains(cb)) return true;
+
+            // 69. 万有引力与向心力综合方程: GMm/r² = mv²/r <=> GM/r = v² <=> v = √(GM/r)
+            var gravitationCentripetalGroup = new HashSet<string>
+            {
+                "gmm/r²=mv²/r", "mv²/r=gmm/r²", "gm/r=v²", "v²=gm/r", "v=√(gm/r)", "√(gm/r)=v",
+                "gmm/r²=mω²r", "mω²r=gmm/r²", "gm/r³=ω²", "ω²=gm/r³"
+            };
+            if (gravitationCentripetalGroup.Contains(ca) && gravitationCentripetalGroup.Contains(cb)) return true;
 
             return false;
         }
@@ -4074,6 +4178,8 @@ namespace Northtropic.Services
             // 剥离上标反应条件: \stackrel{...}{=} / \overset{...}{=} / \xlongequal{...} / \xrightleftharpoons{...}
             s = System.Text.RegularExpressions.Regex.Replace(s, @"\\(?:stackrel|overset)\s*\{[^}]*\}\s*\{?=?\}?", "=");
             s = System.Text.RegularExpressions.Regex.Replace(s, @"\\(?:xlongequal|xrightleftharpoons|xrightarrow)(?:\[[^\]]*\]|\{[^}]*\})*", "=");
+            // 剥离等号或箭头间夹带的中文/括号/催化剂反应条件（如 ==点燃==、=[加热]=、==△==、==MnO2,△==、==催化剂==、--通电--> 等）
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?:={1,3}|-{1,2}>|→|--)\s*(?:\[[^\]]+\]|【[^】]+】|(?=.*[\u4e00-\u9fa5△]|.*MnO2)[\u4e00-\u9fa5a-zA-Z0-9\s,，△/]+)\s*(?:={1,3}|-{1,2}>|→)", "=");
             s = s.Replace("\\rightleftharpoons", "=")
                  .Replace("\\longrightarrow", "=")
                  .Replace("\\rightarrow", "=")
@@ -4081,9 +4187,13 @@ namespace Northtropic.Services
                  .Replace("⇄", "=")
                  .Replace("<->", "=")
                  .Replace("↔", "=")
+                 .Replace("===", "=")
                  .Replace("==", "=")
                  .Replace("->", "=")
-                 .Replace("<=>", "=");
+                 .Replace("-->", "=")
+                 .Replace("→", "=")
+                 .Replace("<=>", "=")
+                 .Replace("＝", "=");
             var parts = s.Split('=', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 2) return s;
 
@@ -4140,6 +4250,8 @@ namespace Northtropic.Services
                 s = s.Trim();
                 s = System.Text.RegularExpressions.Regex.Replace(s, @"\\(?:stackrel|overset)\s*\{[^}]*\}\s*\{?=?\}?", "=");
                 s = System.Text.RegularExpressions.Regex.Replace(s, @"\\(?:xlongequal|xrightleftharpoons|xrightarrow)(?:\[[^\]]*\]|\{[^}]*\})*", "=");
+                // 剥离等号或箭头间夹带的中文/括号/催化剂反应条件（如 ==点燃==、=[加热]=、==△==、==MnO2,△==、==催化剂==、--通电--> 等）
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?:={1,3}|-{1,2}>|→|--)\s*(?:\[[^\]]+\]|【[^】]+】|(?=.*[\u4e00-\u9fa5△]|.*MnO2)[\u4e00-\u9fa5a-zA-Z0-9\s,，△/]+)\s*(?:={1,3}|-{1,2}>|→)", "=");
                 s = s.Replace("\\rightleftharpoons", "=")
                      .Replace("\\longrightarrow", "=")
                      .Replace("\\rightarrow", "=")

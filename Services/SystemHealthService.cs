@@ -3597,12 +3597,23 @@ namespace Northtropic.Services
                               .Replace("\u202A", "")
                               .Replace("\u202B", "")
                               .Replace("\u202C", "")
+                              .Replace("\u00A0", " ")
+                              .Replace("\u202F", " ")
                               .Replace("&nbsp;", " ")
                               .Replace("&amp;", "&")
                               .Replace("&lt;", "<")
                               .Replace("&gt;", ">")
                               .Replace("&quot;", "\"")
-                              .Replace("&#39;", "'");
+                              .Replace("&#39;", "'")
+                              .Replace("&#x27;", "'")
+                              .Replace("&ldquo;", "“")
+                              .Replace("&rdquo;", "”")
+                              .Replace("&lsquo;", "‘")
+                              .Replace("&rsquo;", "’")
+                              .Replace("&deg;", "°")
+                              .Replace("&plusmn;", "±")
+                              .Replace("&times;", "×")
+                              .Replace("&divide;", "÷");
                 }
 
                 if (!string.IsNullOrEmpty(q.Stem))
@@ -3629,6 +3640,15 @@ namespace Northtropic.Services
                     if (cleanedOpts != q.OptionsJson)
                     {
                         q.OptionsJson = cleanedOpts;
+                        modified = true;
+                    }
+                }
+                if (!string.IsNullOrEmpty(q.StandardAnalysis))
+                {
+                    var cleanedAnalysis = CleanInvisibleAndHtmlEntities(q.StandardAnalysis);
+                    if (cleanedAnalysis != q.StandardAnalysis)
+                    {
+                        q.StandardAnalysis = cleanedAnalysis;
                         modified = true;
                     }
                 }

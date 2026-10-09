@@ -1149,7 +1149,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             };
         }
 
-        private Question ParseLinesToQuestion(List<string> lines, string? defaultSubject, string? defaultGrade, string fileName)
+        public static Question ParseLinesToQuestion(List<string> lines, string? defaultSubject, string? defaultGrade, string fileName)
         {
             var options = new List<string>();
             var stemBuilder = new StringBuilder();
@@ -1160,10 +1160,8 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             foreach (var line in lines)
             {
                 string trim = line.Trim();
-                if (trim.StartsWith("A.") || trim.StartsWith("A、") || trim.StartsWith("A ") ||
-                    trim.StartsWith("B.") || trim.StartsWith("B、") || trim.StartsWith("B ") ||
-                    trim.StartsWith("C.") || trim.StartsWith("C、") || trim.StartsWith("C ") ||
-                    trim.StartsWith("D.") || trim.StartsWith("D、") || trim.StartsWith("D "))
+                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Ea-e][\.\、\．\s]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|[①-⑤])\s*");
+                if (isOptionLine)
                 {
                     foundOptions = true;
                     options.Add(trim);
@@ -1447,16 +1445,13 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             return ParseLinesToQuestion(lines, defaultSubject, defaultGrade, fileName);
         }
 
-        private string ExtractOptionText(List<string> options, int index)
+        public static string ExtractOptionText(List<string> options, int index)
         {
             if (index >= 0 && index < options.Count)
             {
                 var opt = options[index];
-                if (opt.Length > 3 && (opt.StartsWith("A.") || opt.StartsWith("B.") || opt.StartsWith("C.") || opt.StartsWith("D.") || opt.StartsWith("A、") || opt.StartsWith("B、")))
-                {
-                    return opt.Substring(2).Trim();
-                }
-                return opt;
+                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Ea-e][\.\、\．\s]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|[①-⑤])\s*", "");
+                return clean.Trim();
             }
             return "";
         }

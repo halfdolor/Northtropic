@@ -1267,14 +1267,14 @@
 
                 @if (_lastResult.IsEquivalentMatch)
                 {
-                    <div class="pa-3 my-3 rounded-lg" style="background: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981; border: 1px dashed rgba(16, 185, 129, 0.3);">
+                    <div class="pa-3 my-3 rounded-lg" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.12) 0%, rgba(16, 185, 129, 0.06) 100%); border: 1px solid rgba(34, 197, 94, 0.3); border-left: 4px solid #22c55e;">
                         <div class="d-flex align-center gap-2 mb-1">
                             <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Success" Size="Size.Small" />
                             <MudText Typo="Typo.subtitle2" Class="font-weight-bold" Color="Color.Success">
                                 🎯 智能等价表达认可
                             </MudText>
                         </div>
-                        <MudText Typo="Typo.body2" Class="mud-text-primary">
+                        <MudText Typo="Typo.body2" Class="mud-text-primary" Style="line-height: 1.6;">
                             @(!string.IsNullOrWhiteSpace(_lastResult.EquivalentMatchReason) 
                                 ? _lastResult.EquivalentMatchReason 
                                 : "系统智能代数/符号比对引擎已确认：您的作答表述与标准答案本质等价，已判定为正确并授予全额经验！")
@@ -1311,17 +1311,6 @@
                             </MudText>
                         </div>
                     </div>
-                    @if (!string.IsNullOrWhiteSpace(_lastResult.EquivalentMatchReason))
-                    {
-                        <div class="pa-2.5 rounded-lg mb-2" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.12) 0%, rgba(16, 185, 129, 0.06) 100%); border: 1px solid rgba(34, 197, 94, 0.3); border-left: 4px solid #22c55e;">
-                            <div class="d-flex align-center gap-1.5">
-                                <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" Color="Color.Success" />
-                                <MudText Typo="Typo.caption" Style="color: var(--mud-palette-success); font-weight: 700; line-height: 1.5;">
-                                    🎯 智能等价认可：@_lastResult.EquivalentMatchReason
-                                </MudText>
-                            </div>
-                        </div>
-                    }
                     @if (!string.IsNullOrWhiteSpace(_lastResult.Analysis))
                     {
                         <div class="pt-2 mt-1" style="border-top: 1px dashed rgba(var(--mud-palette-lines-default-rgb), 0.15);">
@@ -5140,7 +5129,9 @@
         if (string.IsNullOrWhiteSpace(text)) return false;
         if (text.Contains('=') || text.Contains('^') || text.Contains('_') || text.Contains('\\') || text.Contains('√') ||
             text.Contains('π') || text.Contains('θ') || text.Contains('λ') || text.Contains('ω') || text.Contains('ρ') ||
-            text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
+            text.Contains('Δ') || text.Contains('δ') || text.Contains('φ') || text.Contains('η') || text.Contains('ν') ||
+            text.Contains('μ') || text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
+            text.Contains("->") || text.Contains("→") ||
             (text.Contains('/') && text.Any(char.IsLetter)))
         {
             return true;
