@@ -1011,7 +1011,7 @@
                         }
 
                         <!-- KaTeX 理科公式实时渲染预览框 -->
-                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π") || _textAnswer.Contains("²") || _textAnswer.Contains("³") || _textAnswer.Contains("θ") || _textAnswer.Contains("λ") || _textAnswer.Contains("ω") || _textAnswer.Contains("ρ") || _textAnswer.Contains("Δ") || _textAnswer.Contains("δ") || _textAnswer.Contains("φ") || _textAnswer.Contains("ε") || _textAnswer.Contains("τ")))
+                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π") || _textAnswer.Contains("²") || _textAnswer.Contains("³") || _textAnswer.Contains("θ") || _textAnswer.Contains("λ") || _textAnswer.Contains("ω") || _textAnswer.Contains("ρ") || _textAnswer.Contains("Δ") || _textAnswer.Contains("δ") || _textAnswer.Contains("φ") || _textAnswer.Contains("ε") || _textAnswer.Contains("τ") || _textAnswer.Contains("μ") || _textAnswer.Contains("η") || _textAnswer.Contains("ν") || _textAnswer.Contains("Ω") || _textAnswer.Contains("α") || _textAnswer.Contains("β") || _textAnswer.Contains("γ") || _textAnswer.Contains("Σ") || _textAnswer.Contains("∠") || _textAnswer.Contains("⊥") || _textAnswer.Contains("℃")))
                         {
                             <div class="pa-3 my-2 rounded-lg glass-card katex-preview-box" style="border: 1px dashed var(--mud-palette-primary); background: rgba(59, 130, 246, 0.06);">
                                 <div class="d-flex align-center justify-space-between mb-1">
@@ -5132,6 +5132,7 @@
             text.Contains('Δ') || text.Contains('δ') || text.Contains('φ') || text.Contains('η') || text.Contains('ν') ||
             text.Contains('μ') || text.Contains('τ') || text.Contains('ε') || text.Contains('α') || text.Contains('β') ||
             text.Contains('γ') || text.Contains('Ω') || text.Contains('Φ') || text.Contains('Σ') ||
+            text.Contains('∠') || text.Contains('⊥') || text.Contains('∽') || text.Contains('≌') || text.Contains('℃') || text.Contains('‰') || text.Contains('∫') ||
             text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
             text.Contains("->") || text.Contains("→") || text.Contains('|') || text.Contains('·') || text.Contains('×') || text.Contains('÷') ||
             (text.Contains('/') && text.Any(char.IsLetter)) ||

@@ -1160,7 +1160,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             foreach (var line in lines)
             {
                 string trim = line.Trim();
-                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Fa-f][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Fa-f]）|\([A-Fa-f]\)|\[[A-Fa-f]\]|【[A-Fa-f]】|〖[A-Fa-f]〗|〔[A-Fa-f]〕|《[A-Fa-f]》|<[A-Fa-f]>|[①-⑥]|\([1-6]\)|（[1-6]）|(?:(?:选项|第)[A-Fa-f](?:项)?|[A-Fa-f]项)[\:\：\.\s\、\-\—]?)\s*");
+                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Fa-fＡ-Ｆａ-ｆ][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Fa-fＡ-Ｆａ-ｆ]）|\([A-Fa-fＡ-Ｆａ-ｆ]\)|\[[A-Fa-fＡ-Ｆａ-ｆ]\]|［[A-Fa-fＡ-Ｆａ-ｆ]］|【[A-Fa-fＡ-Ｆａ-ｆ]】|〖[A-Fa-fＡ-Ｆａ-ｆ]〗|〔[A-Fa-fＡ-Ｆａ-ｆ]〕|《[A-Fa-fＡ-Ｆａ-ｆ]》|<[A-Fa-fＡ-Ｆａ-ｆ]>|\{[A-Fa-fＡ-Ｆ]\}|｛[A-Fa-fＡ-Ｆ]｝|[①-⑥❶-❻Ⓐ-Ⓕⓐ-ⓕ⒜-⒡Ⅰ-Ⅵⅰ-ⅵ㈠-㈥]|\([1-6]\)|（[1-6]）|(?:(?:选项|第)[A-Fa-fＡ-Ｆ](?:项)?|[A-Fa-fＡ-Ｆ]项)[\:\：\.\s\、\-\—]?)\s*");
                 if (isOptionLine)
                 {
                     foundOptions = true;
@@ -1170,16 +1170,35 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
                          trim.StartsWith("正确答案") || trim.StartsWith("【正确答案】") || trim.StartsWith("标准答案") || trim.StartsWith("【标准答案】") ||
                          trim.StartsWith("正确选项") || trim.StartsWith("【正确选项】") || trim.StartsWith("参考选项") || trim.StartsWith("【参考选项】") ||
                          trim.StartsWith("答案及解析") || trim.StartsWith("【答案及解析】") || trim.StartsWith("答案与解析") || trim.StartsWith("【答案与解析】") ||
+                         trim.StartsWith("参考答案及解析") || trim.StartsWith("【参考答案及解析】") ||
+                         trim.StartsWith("解答：") || trim.StartsWith("解答:") || trim.StartsWith("【解答】") || trim.StartsWith("[解答]") ||
+                         trim.StartsWith("解：") || trim.StartsWith("解:") || trim.StartsWith("【解】") || trim.StartsWith("[解]") ||
+                         trim.StartsWith("答：") || trim.StartsWith("答:") || trim.StartsWith("【答】") || trim.StartsWith("[答]") ||
                          trim.StartsWith("Ans:") || trim.StartsWith("Answer:") || trim.StartsWith("Key:") ||
                          trim.StartsWith("[答案]") || trim.StartsWith("（答案）") || trim.StartsWith("[参考答案]"))
                 {
-                    answer = trim.Replace("参考答案", "")
+                    answer = trim.Replace("参考答案及解析", "")
+                                 .Replace("【参考答案及解析】", "")
+                                 .Replace("参考答案", "")
                                  .Replace("正确答案", "")
                                  .Replace("标准答案", "")
                                  .Replace("正确选项", "")
                                  .Replace("参考选项", "")
                                  .Replace("答案及解析", "")
                                  .Replace("答案与解析", "")
+                                 .Replace("解答：", "")
+                                 .Replace("解答:", "")
+                                 .Replace("【解答】", "")
+                                 .Replace("[解答]", "")
+                                 .Replace("解答", "")
+                                 .Replace("解：", "")
+                                 .Replace("解:", "")
+                                 .Replace("【解】", "")
+                                 .Replace("[解]", "")
+                                 .Replace("答：", "")
+                                 .Replace("答:", "")
+                                 .Replace("【答】", "")
+                                 .Replace("[答]", "")
                                  .Replace("答案", "")
                                  .Replace("选项", "")
                                  .Replace("Ans:", "", StringComparison.OrdinalIgnoreCase)
@@ -1478,7 +1497,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             if (index >= 0 && index < options.Count)
             {
                 var opt = options[index];
-                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Fa-f][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Fa-f]）|\([A-Fa-f]\)|\[[A-Fa-f]\]|【[A-Fa-f]】|〖[A-Fa-f]〗|〔[A-Fa-f]〕|《[A-Fa-f]》|<[A-Fa-f]>|[①-⑥]|\([1-6]\)|（[1-6]）|(?:(?:选项|第)[A-Fa-f](?:项)?|[A-Fa-f]项)[\:\：\.\s\、\-\—]?)\s*", "");
+                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Fa-fＡ-Ｆａ-ｆ][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Fa-fＡ-Ｆａ-ｆ]）|\([A-Fa-fＡ-Ｆａ-ｆ]\)|\[[A-Fa-fＡ-Ｆａ-ｆ]\]|［[A-Fa-fＡ-Ｆａ-ｆ]］|【[A-Fa-fＡ-Ｆａ-ｆ]】|〖[A-Fa-fＡ-Ｆａ-ｆ]〗|〔[A-Fa-fＡ-Ｆａ-ｆ]〕|《[A-Fa-fＡ-Ｆａ-ｆ]》|<[A-Fa-fＡ-Ｆａ-ｆ]>|\{[A-Fa-fＡ-Ｆ]\}|｛[A-Fa-fＡ-Ｆ]｝|[①-⑥❶-❻Ⓐ-Ⓕⓐ-ⓕ⒜-⒡Ⅰ-Ⅵⅰ-ⅵ㈠-㈥]|\([1-6]\)|（[1-6]）|(?:(?:选项|第)[A-Fa-fＡ-Ｆ](?:项)?|[A-Fa-fＡ-Ｆ]项)[\:\：\.\s\、\-\—]?)\s*", "");
                 return clean.Trim();
             }
             return "";

@@ -956,6 +956,54 @@ namespace Northtropic.Services
                     {
                         return $"气体玻意耳定律等价：已自动识别等温变化玻意耳定律 p1V1=p2V2 与 pV=C 代数等价形式，对应标准公式 [{correct}]";
                     }
+                    if (cleanU.Contains("p1/t1=p2/t2") || cleanC.Contains("p1/t1=p2/t2") || cleanU.Contains("p/t=c") || cleanC.Contains("p/t=c") || cleanU.Contains("p1t2=p2t1") || cleanC.Contains("p1t2=p2t1") || cleanU.Contains("p=ct") || cleanC.Contains("p=ct"))
+                    {
+                        return $"气体查理定律等价：已自动识别等容变化查理定律 p1/T1=p2/T2 与 p/T=C 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("v1/t1=v2/t2") || cleanC.Contains("v1/t1=v2/t2") || cleanU.Contains("v/t=c") || cleanC.Contains("v/t=c") || cleanU.Contains("v1t2=v2t1") || cleanC.Contains("v1t2=v2t1") || cleanU.Contains("v=ct") || cleanC.Contains("v=ct"))
+                    {
+                        return $"气体盖-吕萨克定律等价：已自动识别等压变化盖-吕萨克定律 V1/T1=V2/T2 与 V/T=C 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("pv=nrt") || cleanC.Contains("pv=nrt") || cleanU.Contains("nrt/v") || cleanC.Contains("nrt/v") || cleanU.Contains("nrt/p") || cleanC.Contains("nrt/p") || cleanU.Contains("pv/(rt)") || cleanC.Contains("pv/(rt)") || cleanU.Contains("pv/(nr)") || cleanC.Contains("pv/(nr)"))
+                    {
+                        return $"理想气体状态方程等价：已自动识别克拉伯龙理想气体状态方程 pV=nRT 及其各参数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ek=hν-w0") || cleanC.Contains("ek=hν-w0") || cleanU.Contains("hν=w0+ek") || cleanC.Contains("hν=w0+ek") || cleanU.Contains("w0=hν-ek") || cleanC.Contains("w0=hν-ek") || cleanU.Contains("euc=hν-w0") || cleanC.Contains("euc=hν-w0"))
+                    {
+                        return $"光电效应方程等价：已自动识别爱因斯坦光电效应方程 Ek=hν-W0 与遏止电压代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("λ=h/p") || cleanC.Contains("λ=h/p") || cleanU.Contains("p=h/λ") || cleanC.Contains("p=h/λ") || cleanU.Contains("λ=h/(mv)") || cleanC.Contains("λ=h/(mv)") || cleanU.Contains("λp=h") || cleanC.Contains("λp=h"))
+                    {
+                        return $"德布罗意波长公式等价：已自动识别德布罗意物质波波长关系式 λ=h/p 与动量移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("2π√(l/g)") || cleanC.Contains("2π√(l/g)") || cleanU.Contains("4π²l/g") || cleanC.Contains("4π²l/g") || cleanU.Contains("4π²l/t²") || cleanC.Contains("4π²l/t²") || cleanU.Contains("gt²/(4π²)") || cleanC.Contains("gt²/(4π²)"))
+                    {
+                        return $"单摆周期公式等价：已自动识别单摆周期公式 T=2π√(L/g) 与重力加速度测量变式 g=4π²L/T² 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("v=√(gr)") || cleanC.Contains("v=√(gr)") || cleanU.Contains("v²=gr") || cleanC.Contains("v²=gr") || cleanU.Contains("v=√(gm/r)") || cleanC.Contains("v=√(gm/r)") || cleanU.Contains("v²=gm/r") || cleanC.Contains("v²=gm/r"))
+                    {
+                        return $"第一宇宙速度公式等价：已自动识别天体第一宇宙速度与近地轨道环绕速度 v=√(gR) 或 v=√(GM/R) 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("2π√(m/k)") || cleanC.Contains("2π√(m/k)") || cleanU.Contains("4π²m/k") || cleanC.Contains("4π²m/k") || cleanU.Contains("4π²m/t²") || cleanC.Contains("4π²m/t²") || cleanU.Contains("kt²/(4π²)") || cleanC.Contains("kt²/(4π²)"))
+                    {
+                        return $"弹簧振子周期公式等价：已自动识别弹簧振子周期公式 T=2π√(m/k) 与劲度系数移项变式代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ek1+ep1=ek2+ep2") || cleanC.Contains("ek1+ep1=ek2+ep2") || cleanU.Contains("δek=-δep") || cleanC.Contains("δek=-δep") || cleanU.Contains("δek+δep=0") || cleanC.Contains("δek+δep=0"))
+                    {
+                        return $"机械能守恒定律等价：已自动识别机械能守恒定律动能势能转化关系 Ek1+Ep1=Ek2+Ep2 或 ΔEk=-ΔEp 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("2π√(lc)") || cleanC.Contains("2π√(lc)") || cleanU.Contains("4π²lc") || cleanC.Contains("4π²lc") || cleanU.Contains("1/(2π√(lc))") || cleanC.Contains("1/(2π√(lc))") || cleanU.Contains("1/√(lc)") || cleanC.Contains("1/√(lc)"))
+                    {
+                        return $"LC振荡电路周期与频率等价：已自动识别LC振荡电路周期公式 T=2π√(LC) 与固有频率代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("n=c/v") || cleanC.Contains("n=c/v") || cleanU.Contains("v=c/n") || cleanC.Contains("v=c/n") || cleanU.Contains("c=nv") || cleanC.Contains("c=nv") || cleanU.Contains("n=λ0/λ") || cleanC.Contains("n=λ0/λ"))
+                    {
+                        return $"介质折射率与光速公式等价：已自动识别介质折射率公式 n=c/v 与波长折射比代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("f=qvb") || cleanC.Contains("f=qvb") || cleanU.Contains("b=f/(qv)") || cleanC.Contains("b=f/(qv)") || cleanU.Contains("v=f/(qb)") || cleanC.Contains("v=f/(qb)") || cleanU.Contains("q=f/(vb)") || cleanC.Contains("q=f/(vb)") || cleanU.Contains("qvbsinθ") || cleanC.Contains("qvbsinθ"))
+                    {
+                        return $"洛伦兹力公式等价：已自动识别洛伦兹力大小计算式 F=qvB 与磁感应强度/速度移项代数等价形式，对应标准公式 [{correct}]";
+                    }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
 
@@ -3373,6 +3421,9 @@ namespace Northtropic.Services
                 s = s.Replace("u_{m}", "um").Replace("u_m", "um");
                 s = s.Replace("i_{m}", "im").Replace("i_m", "im");
                 s = s.Replace("u_{h}", "uh").Replace("u_h", "uh");
+                s = s.Replace("u_{c}", "uc").Replace("u_c", "uc");
+                s = s.Replace("e_{km}", "ekm").Replace("e_km", "ekm");
+                s = s.Replace("λ_{0}", "λ0").Replace("λ_0", "λ0").Replace("\\lambda_0", "λ0").Replace("\\lambda_{0}", "λ0");
                 s = s.Replace("x_{1}", "x1").Replace("x_1", "x1").Replace("x_{2}", "x2").Replace("x_2", "x2");
                 s = s.Replace("y_{1}", "y1").Replace("y_1", "y1").Replace("y_{2}", "y2").Replace("y_2", "y2");
                 s = s.Replace("’", "'").Replace("`", "'").Replace("^{\\prime}", "'").Replace("^\\prime", "'");
@@ -4264,6 +4315,98 @@ namespace Northtropic.Services
                 "p1/p2=v2/v1", "v2/v1=p1/p2", "p=c/v", "c/v=p", "v=c/p", "c/p=v"
             };
             if (boyleLawGroup.Contains(ca) && boyleLawGroup.Contains(cb)) return true;
+
+            // 99. 气体等容变化查理定律: p1/T1 = p2/T2 <=> p/T = C <=> p1T2 = p2T1 <=> p = CT
+            var charlesLawGroup = new HashSet<string>
+            {
+                "p1/t1=p2/t2", "p2/t2=p1/t1", "p/t=c", "c=p/t",
+                "p1t2=p2t1", "p2t1=p1t2", "p1/p2=t1/t2", "p2/p1=t2/t1",
+                "p=ct", "ct=p", "t=p/c", "p/c=t"
+            };
+            if (charlesLawGroup.Contains(ca) && charlesLawGroup.Contains(cb)) return true;
+
+            // 100. 气体等压变化盖-吕萨克定律: V1/T1 = V2/T2 <=> V/T = C <=> V1T2 = V2T1 <=> V = CT
+            var gayLussacLawGroup = new HashSet<string>
+            {
+                "v1/t1=v2/t2", "v2/t2=v1/t1", "v/t=c", "c=v/t",
+                "v1t2=v2t1", "v2t1=v1t2", "v1/v2=t1/t2", "v2/v1=t2/t1",
+                "v=ct", "ct=v", "t=v/c", "v/c=t"
+            };
+            if (gayLussacLawGroup.Contains(ca) && gayLussacLawGroup.Contains(cb)) return true;
+
+            // 101. 理想气体状态方程（克拉伯龙方程）: pV = nRT <=> p = nRT/V <=> V = nRT/p <=> n = pV/(RT) <=> T = pV/(nR) <=> p1V1/T1 = p2V2/T2
+            var idealGasLawGroup = new HashSet<string>
+            {
+                "pv=nrt", "nrt=pv", "p=nrt/v", "nrt/v=p", "v=nrt/p", "nrt/p=v",
+                "n=pv/(rt)", "pv/(rt)=n", "n=pv/rt", "pv/rt=n",
+                "t=pv/(nr)", "pv/(nr)=t", "t=pv/nr", "pv/nr=t",
+                "pv/t=nr", "nr=pv/t", "p1v1/t1=p2v2/t2", "p2v2/t2=p1v1/t1"
+            };
+            if (idealGasLawGroup.Contains(ca) && idealGasLawGroup.Contains(cb)) return true;
+
+            // 102. 爱因斯坦光电效应方程与遏止电压: Ek = hν - W0 <=> hν = W0 + Ek <=> W0 = hν - Ek <=> eUc = Ek <=> eUc = hν - W0
+            var photoelectricEquationGroup = new HashSet<string>
+            {
+                "ek=hν-w0", "hν-w0=ek", "hν=w0+ek", "w0+ek=hν", "w0=hν-ek", "hν-ek=w0",
+                "euc=hν-w0", "hν-w0=euc", "ek=euc", "euc=ek",
+                "ekm=hν-w0", "hν-w0=ekm", "hν=w0+ekm", "w0+ekm=hν"
+            };
+            if (photoelectricEquationGroup.Contains(ca) && photoelectricEquationGroup.Contains(cb)) return true;
+
+            // 103. 德布罗意物质波波长关系式: λ = h/p <=> p = h/λ <=> λ = h/(mv) <=> λp = h <=> h = λmv
+            var deBroglieWavelengthGroup = new HashSet<string>
+            {
+                "λ=h/p", "h/p=λ", "p=h/λ", "h/λ=p",
+                "λ=h/(mv)", "h/(mv)=λ", "λ=h/mv", "h/mv=λ",
+                "λp=h", "h=λp", "λmv=h", "h=λmv"
+            };
+            if (deBroglieWavelengthGroup.Contains(ca) && deBroglieWavelengthGroup.Contains(cb)) return true;
+
+            // 104. 天体运动第一宇宙速度与近地轨道环绕速度: v = √(gR) <=> v² = gR <=> g = v²/R <=> R = v²/g <=> v = √(GM/R) <=> v² = GM/R
+            var firstCosmicVelocityGroup = new HashSet<string>
+            {
+                "v=√(gr)", "√(gr)=v", "v=√gr", "v²=gr", "gr=v²",
+                "g=v²/r", "v²/r=g", "r=v²/g", "v²/g=r",
+                "v=√(gm/r)", "√(gm/r)=v", "v=√gm/r", "v²=gm/r", "gm/r=v²",
+                "gm=v²r", "v²r=gm"
+            };
+            if (firstCosmicVelocityGroup.Contains(ca) && firstCosmicVelocityGroup.Contains(cb)) return true;
+
+            // 105. 弹簧振子振动周期公式: T = 2π√(m/k) <=> T² = 4π²m/k <=> k = 4π²m/T² <=> m = kT²/(4π²)
+            var springOscillatorGroup = new HashSet<string>
+            {
+                "t=2π√(m/k)", "2π√(m/k)=t", "t=2π√m/k", "t²=4π²m/k", "4π²m/k=t²",
+                "k=4π²m/t²", "4π²m/t²=k", "m=kt²/(4π²)", "kt²/(4π²)=m", "m=kt²/4π²", "kt²/4π²=m"
+            };
+            if (springOscillatorGroup.Contains(ca) && springOscillatorGroup.Contains(cb)) return true;
+
+            // 106. 机械能守恒定律（动能势能转化）: ΔEk = -ΔEp <=> ΔEk + ΔEp = 0 <=> Ek1 + Ep1 = Ek2 + Ep2 <=> 1/2mv1² + mgh1 = 1/2mv2² + mgh2
+            var mechanicalEnergyConservationGroup = new HashSet<string>
+            {
+                "ek1+ep1=ek2+ep2", "ek2+ep2=ek1+ep1",
+                "δek=-δep", "-δep=δek", "δep=-δek", "-δek=δep",
+                "δek+δep=0", "δep+δek=0", "0=δek+δep", "0=δep+δek",
+                "0.5mv1²+mgh1=0.5mv2²+mgh2", "0.5mv2²+mgh2=0.5mv1²+mgh1"
+            };
+            if (mechanicalEnergyConservationGroup.Contains(ca) && mechanicalEnergyConservationGroup.Contains(cb)) return true;
+
+            // 107. 介质光速与折射率关系: n = c/v <=> v = c/n <=> c = nv <=> n = λ0/λ
+            var lightRefractionSpeedGroup = new HashSet<string>
+            {
+                "n=c/v", "c/v=n", "v=c/n", "c/n=v", "c=nv", "nv=c",
+                "n=λ0/λ", "λ0/λ=n"
+            };
+            if (lightRefractionSpeedGroup.Contains(ca) && lightRefractionSpeedGroup.Contains(cb)) return true;
+
+            // 108. 洛伦兹力大小与磁感应强度/速度移项: F = qvB <=> B = F/(qv) <=> v = F/(qB) <=> q = F/(vB) <=> F = qvBsinθ
+            var lorentzForceGroup = new HashSet<string>
+            {
+                "f=qvb", "qvb=f", "b=f/(qv)", "f/(qv)=b", "b=f/qv", "f/qv=b",
+                "v=f/(qb)", "f/(qb)=v", "v=f/qb", "f/qb=v",
+                "q=f/(vb)", "f/(vb)=q", "q=f/vb", "f/vb=q",
+                "f=qvbsinθ", "qvbsinθ=f"
+            };
+            if (lorentzForceGroup.Contains(ca) && lorentzForceGroup.Contains(cb)) return true;
 
             return false;
         }
