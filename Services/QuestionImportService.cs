@@ -1174,18 +1174,96 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
                          trim.StartsWith("解答：") || trim.StartsWith("解答:") || trim.StartsWith("【解答】") || trim.StartsWith("[解答]") ||
                          trim.StartsWith("解：") || trim.StartsWith("解:") || trim.StartsWith("【解】") || trim.StartsWith("[解]") ||
                          trim.StartsWith("答：") || trim.StartsWith("答:") || trim.StartsWith("【答】") || trim.StartsWith("[答]") ||
+                         trim.StartsWith("故选") || trim.StartsWith("【故选】") || trim.StartsWith("[故选]") ||
+                         trim.StartsWith("故答案为") || trim.StartsWith("【故答案为】") || trim.StartsWith("[故答案为]") ||
+                         trim.StartsWith("故答案是") || trim.StartsWith("【故答案是】") || trim.StartsWith("[故答案是]") ||
+                         trim.StartsWith("本题选") || trim.StartsWith("【本题选】") || trim.StartsWith("[本题选]") ||
+                         trim.StartsWith("本题答案为") || trim.StartsWith("【本题答案为】") ||
+                         trim.StartsWith("本题正确选项") || trim.StartsWith("【本题正确选项】") ||
+                         trim.StartsWith("因此选") || trim.StartsWith("【因此选】") ||
+                         trim.StartsWith("因此正确答案为") || trim.StartsWith("因此正确选项为") ||
+                         trim.StartsWith("综上所述，故选") || trim.StartsWith("综上所述，选") || trim.StartsWith("综上，故选") ||
+                         trim.StartsWith("由分析可知，故选") || trim.StartsWith("由题意可知，故选") ||
+                         trim.StartsWith("答案为") || trim.StartsWith("答案是") || trim.StartsWith("【答案为】") || trim.StartsWith("【答案是】") ||
+                         trim.StartsWith("选项为") || trim.StartsWith("选项是") || trim.StartsWith("【选项】") ||
+                         trim.StartsWith("正确选项为") || trim.StartsWith("【参考解法】") || trim.StartsWith("【参考结论】") || trim.StartsWith("【答案呈现】") ||
+                         trim.StartsWith("故正确答案为") || trim.StartsWith("故正确答案是") || trim.StartsWith("故本题选") || trim.StartsWith("故本题答案为") ||
                          trim.StartsWith("Ans:") || trim.StartsWith("Answer:") || trim.StartsWith("Key:") ||
                          trim.StartsWith("[答案]") || trim.StartsWith("（答案）") || trim.StartsWith("[参考答案]"))
                 {
                     answer = trim.Replace("参考答案及解析", "")
                                  .Replace("【参考答案及解析】", "")
+                                 .Replace("综上所述，故选：", "")
+                                 .Replace("综上所述，故选:", "")
+                                 .Replace("综上所述，故选", "")
+                                 .Replace("综上所述，选：", "")
+                                 .Replace("综上所述，选:", "")
+                                 .Replace("综上，故选：", "")
+                                 .Replace("综上，故选:", "")
+                                 .Replace("综上，故选", "")
+                                 .Replace("由分析可知，故选：", "")
+                                 .Replace("由分析可知，故选:", "")
+                                 .Replace("由题意可知，故选：", "")
+                                 .Replace("由题意可知，故选:", "")
+                                 .Replace("因此正确答案为：", "")
+                                 .Replace("因此正确答案为:", "")
+                                 .Replace("因此正确答案为", "")
+                                 .Replace("因此正确选项为：", "")
+                                 .Replace("因此正确选项为:", "")
+                                 .Replace("因此选：", "")
+                                 .Replace("因此选:", "")
+                                 .Replace("因此选", "")
+                                 .Replace("【因此选】", "")
+                                 .Replace("故正确答案为：", "")
+                                 .Replace("故正确答案为:", "")
+                                 .Replace("故正确答案为", "")
+                                 .Replace("故正确答案是：", "")
+                                 .Replace("故正确答案是:", "")
+                                 .Replace("故正确答案是", "")
+                                 .Replace("故答案为：", "")
+                                 .Replace("故答案为:", "")
+                                 .Replace("故答案为", "")
+                                 .Replace("【故答案为】", "")
+                                 .Replace("[故答案为]", "")
+                                 .Replace("故答案是：", "")
+                                 .Replace("故答案是:", "")
+                                 .Replace("故答案是", "")
+                                 .Replace("【故答案是】", "")
+                                 .Replace("[故答案是]", "")
+                                 .Replace("故本题答案为：", "")
+                                 .Replace("故本题答案为:", "")
+                                 .Replace("故本题选：", "")
+                                 .Replace("故本题选:", "")
+                                 .Replace("故本题选", "")
+                                 .Replace("本题答案为：", "")
+                                 .Replace("本题答案为:", "")
+                                 .Replace("本题答案为", "")
+                                 .Replace("本题正确选项：", "")
+                                 .Replace("本题正确选项:", "")
+                                 .Replace("本题选：", "")
+                                 .Replace("本题选:", "")
+                                 .Replace("本题选", "")
+                                 .Replace("【本题选】", "")
+                                 .Replace("[本题选]", "")
+                                 .Replace("故选：", "")
+                                 .Replace("故选:", "")
+                                 .Replace("故选", "")
+                                 .Replace("【故选】", "")
+                                 .Replace("[故选]", "")
                                  .Replace("参考答案", "")
                                  .Replace("正确答案", "")
                                  .Replace("标准答案", "")
+                                 .Replace("正确选项为", "")
                                  .Replace("正确选项", "")
                                  .Replace("参考选项", "")
                                  .Replace("答案及解析", "")
                                  .Replace("答案与解析", "")
+                                 .Replace("答案为：", "")
+                                 .Replace("答案为:", "")
+                                 .Replace("答案为", "")
+                                 .Replace("答案是：", "")
+                                 .Replace("答案是:", "")
+                                 .Replace("答案是", "")
                                  .Replace("解答：", "")
                                  .Replace("解答:", "")
                                  .Replace("【解答】", "")
@@ -1199,6 +1277,12 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
                                  .Replace("答:", "")
                                  .Replace("【答】", "")
                                  .Replace("[答]", "")
+                                 .Replace("选项为：", "")
+                                 .Replace("选项为:", "")
+                                 .Replace("选项为", "")
+                                 .Replace("选项是：", "")
+                                 .Replace("选项是:", "")
+                                 .Replace("选项是", "")
                                  .Replace("答案", "")
                                  .Replace("选项", "")
                                  .Replace("Ans:", "", StringComparison.OrdinalIgnoreCase)
@@ -1211,7 +1295,9 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
                                  .Replace("[", "").Replace("]", "")
                                  .Replace("（", "").Replace("）", "")
                                  .Replace("(", "").Replace(")", "")
-                                 .Replace(":", "").Replace("：", "").Trim();
+                                 .Replace(":", "").Replace("：", "")
+                                 .Trim()
+                                 .TrimEnd('。', '.', '；', ';', '，', ',');
                 }
                 else if (trim.StartsWith("解析") || trim.StartsWith("【解析】") || trim.StartsWith("考点剖析") || trim.StartsWith("【考点剖析】") ||
                          trim.StartsWith("标准解析") || trim.StartsWith("【标准解析】") || trim.StartsWith("答案解析") || trim.StartsWith("【答案解析】") ||

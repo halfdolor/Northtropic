@@ -1011,7 +1011,7 @@
                         }
 
                         <!-- KaTeX 理科公式实时渲染预览框 -->
-                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π") || _textAnswer.Contains("²") || _textAnswer.Contains("³") || _textAnswer.Contains("θ") || _textAnswer.Contains("λ") || _textAnswer.Contains("ω") || _textAnswer.Contains("ρ") || _textAnswer.Contains("Δ") || _textAnswer.Contains("δ") || _textAnswer.Contains("φ") || _textAnswer.Contains("ε") || _textAnswer.Contains("τ") || _textAnswer.Contains("μ") || _textAnswer.Contains("η") || _textAnswer.Contains("ν") || _textAnswer.Contains("Ω") || _textAnswer.Contains("α") || _textAnswer.Contains("β") || _textAnswer.Contains("γ") || _textAnswer.Contains("Σ") || _textAnswer.Contains("∠") || _textAnswer.Contains("⊥") || _textAnswer.Contains("℃")))
+                        @if (IsFormulaPreviewNeeded(_textAnswer))
                         {
                             <div class="pa-3 my-2 rounded-lg glass-card katex-preview-box" style="border: 1px dashed var(--mud-palette-primary); background: rgba(59, 130, 246, 0.06);">
                                 <div class="d-flex align-center justify-space-between mb-1">
@@ -4654,6 +4654,26 @@
         return trimmed.Length > 20 ? trimmed.Substring(0, 18) + "..." : trimmed;
     }
 
+    public static bool IsFormulaPreviewNeeded(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return text.Contains('$') || text.Contains('\\') || text.Contains('^') || text.Contains('_') ||
+               text.Contains('{') || text.Contains('}') || text.Contains('√') || text.Contains('π') ||
+               text.Contains('²') || text.Contains('³') || text.Contains('θ') || text.Contains('λ') ||
+               text.Contains('ω') || text.Contains('ρ') || text.Contains('Δ') || text.Contains('δ') ||
+               text.Contains('φ') || text.Contains('ε') || text.Contains('τ') || text.Contains('μ') ||
+               text.Contains('η') || text.Contains('ν') || text.Contains('Ω') || text.Contains('α') ||
+               text.Contains('β') || text.Contains('γ') || text.Contains('Σ') || text.Contains('∠') ||
+               text.Contains('⊥') || text.Contains('℃') || text.Contains('‰') || text.Contains('∫') ||
+               text.Contains('≈') || text.Contains('≠') || text.Contains('≤') || text.Contains('≥') ||
+               text.Contains('±') || text.Contains('÷') || text.Contains('×') || text.Contains('·') ||
+               text.Contains('∈') || text.Contains('∉') || text.Contains('⊆') || text.Contains('⊂') ||
+               text.Contains('∪') || text.Contains('∩') || text.Contains('∅') || text.Contains('∵') ||
+               text.Contains('∴') || text.Contains('∥') || text.Contains('∼') || text.Contains('∽') ||
+               text.Contains('≌') || text.Contains('→') || text.Contains('⇌') || text.Contains('↑') ||
+               text.Contains('↓');
+    }
+
     private readonly string[] _symbolCategories = new[] { "全部", "常用代数", "几何三角", "集合逻辑", "微积分/逻辑", "希腊字母", "理化符号" };
     private string _selectedSymbolCategory = "全部";
     private bool _symbolPanelExpanded = true;
@@ -4921,7 +4941,7 @@
     {
         _textAnswer = val;
         await InvokeAsync(StateHasChanged);
-        if (!string.IsNullOrWhiteSpace(val) && (val.Contains("$") || val.Contains("\\") || val.Contains("^") || val.Contains("_") || val.Contains("{") || val.Contains("√") || val.Contains("π")))
+        if (IsFormulaPreviewNeeded(val))
         {
             _ = Task.Run(async () =>
             {

@@ -158,24 +158,46 @@
                             </MudChip>
                         </div>
 
-                        <!-- 常用理科符号快捷插入工具栏 -->
-                        <div class="d-flex align-center gap-1 flex-wrap my-1">
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary mr-1">快捷符号：</MudText>
-                            @foreach (var sym in _quickMathSymbols)
-                            {
-                                <button type="button" class="mud-button-root mud-chip-root mud-chip-default mud-chip-size-small mud-chip-outlined" 
-                                        style="min-width: 26px; padding: 1px 6px; font-weight: 700; cursor: pointer; border-radius: 4px; font-family: monospace; font-size: 0.85rem;"
-                                        @onclick="() => InsertSymbol(sym)"
-                                        disabled="@_submitted">
-                                    @sym
-                                </button>
-                            }
+                        <!-- 常用理科符号快捷插入工具栏 (分类与响应式折叠) -->
+                        <div class="d-flex align-center justify-space-between flex-wrap gap-1 my-1">
+                            <div class="d-flex align-center gap-1 flex-wrap">
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary mr-1">快捷符号：</MudText>
+                                @foreach (var cat in _symbolCategories)
+                                {
+                                    <button type="button" 
+                                            class="mud-button-root mud-chip-root @(_selectedSymbolCategory == cat ? "mud-chip-filled mud-chip-color-primary" : "mud-chip-outlined mud-chip-default") mud-chip-size-small" 
+                                            style="height: 22px; padding: 0 8px; font-size: 0.72rem; cursor: pointer; border-radius: 12px;"
+                                            @onclick="() => _selectedSymbolCategory = cat">
+                                        @cat
+                                    </button>
+                                }
+                            </div>
+                            <button type="button" class="mud-button-root mud-button mud-button-text mud-button-text-default mud-button-size-small" 
+                                    style="font-size: 0.72rem; padding: 0 4px; min-height: 20px; cursor: pointer;"
+                                    @onclick="() => _symbolPanelExpanded = !_symbolPanelExpanded">
+                                @(_symbolPanelExpanded ? "收起 ▲" : "展开 ▼")
+                            </button>
                         </div>
+
+                        @if (_symbolPanelExpanded)
+                        {
+                            <div class="d-flex align-center gap-1 flex-wrap mb-2 pa-1 rounded" style="background: rgba(148, 163, 184, 0.08); max-height: 100px; overflow-y: auto; border: 1px solid rgba(148, 163, 184, 0.2);">
+                                @foreach (var sym in GetSymbolsForCategory(_selectedSymbolCategory))
+                                {
+                                    <button type="button" class="mud-button-root mud-chip-root mud-chip-default mud-chip-size-small mud-chip-outlined" 
+                                            style="min-width: 26px; padding: 1px 6px; font-weight: 700; cursor: pointer; border-radius: 4px; font-family: monospace; font-size: 0.85rem;"
+                                            @onclick="() => InsertSymbol(sym)"
+                                            disabled="@_submitted">
+                                        @sym
+                                    </button>
+                                }
+                            </div>
+                        }
 
                         <MudTextField T="string" Value="@_textAnswer" ValueChanged="OnTextAnswerChanged" OnKeyDown="OnInputKeyDown" Label="输入你的破解答案或演算步骤 (按 Enter 或 Ctrl+Enter 提交)..." Variant="Variant.Outlined" Lines="3" Disabled="@_submitted" Immediate="true" />
 
                         <!-- KaTeX 理科公式实时渲染预览框 -->
-                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π") || _textAnswer.Contains("²") || _textAnswer.Contains("³") || _textAnswer.Contains("θ") || _textAnswer.Contains("λ") || _textAnswer.Contains("ω") || _textAnswer.Contains("ρ") || _textAnswer.Contains("Δ") || _textAnswer.Contains("δ") || _textAnswer.Contains("φ") || _textAnswer.Contains("ε") || _textAnswer.Contains("τ") || _textAnswer.Contains("μ") || _textAnswer.Contains("η") || _textAnswer.Contains("ν") || _textAnswer.Contains("Ω") || _textAnswer.Contains("α") || _textAnswer.Contains("β") || _textAnswer.Contains("γ") || _textAnswer.Contains("Σ") || _textAnswer.Contains("∠") || _textAnswer.Contains("⊥") || _textAnswer.Contains("℃")))
+                        @if (IsFormulaPreviewNeeded(_textAnswer))
                         {
                             <div class="pa-3 my-1 rounded-lg glass-card katex-preview-box" style="border: 1px dashed var(--mud-palette-primary); background: rgba(59, 130, 246, 0.06);">
                                 <div class="d-flex align-center justify-space-between mb-1">
@@ -520,6 +542,44 @@
         "\\mathbb{R}", "\\mathbf{a}", "Hz", "kWh"
     };
 
+    private readonly string[] _symbolCategories = new[] { "全部", "常用代数", "几何三角", "集合逻辑", "微积分/逻辑", "希腊字母", "理化符号" };
+    private string _selectedSymbolCategory = "全部";
+    private bool _symbolPanelExpanded = false;
+
+    private IEnumerable<string> GetSymbolsForCategory(string category)
+    {
+        return category switch
+        {
+            "常用代数" => new[] { "π", "√", "²", "³", "±", "×", "÷", "·", "≈", "≠", "≤", "≥", "∞", "ln", "lg", "log₂", "\\frac{a}{b}", "\\sqrt{x}", "x^{n}" },
+            "几何三角" => new[] { "△", "∠", "⊥", "∥", "°", "∵", "∴", "sin", "cos", "tan", "\\sin\\theta", "\\cos\\theta", "\\vec{v}" },
+            "集合逻辑" => new[] { "∈", "∉", "⊆", "⊂", "∪", "∩", "∅", "{", "}", "⇒", "⇔", "∧", "∨", "¬" },
+            "微积分/逻辑" => new[] { "\\int", "\\iint", "dx", "dt", "\\lim", "\\partial", "\\infty", "\\forall", "\\exists" },
+            "希腊字母" => new[] { "α", "β", "γ", "θ", "λ", "ρ", "Ω", "μ", "Δ", "ω", "η", "ν", "ε", "φ", "Σ" },
+            "理化符号" => new[] { "m/s", "m/s²", "g/cm³", "kW·h", "℃", "→", "⇌", "↑", "↓", "H₂O", "CO₂", "Fe³⁺", "SO₄²⁻", "Δt", "Ek", "Ep", "hν", "mc²" },
+            _ => _quickMathSymbols
+        };
+    }
+
+    public static bool IsFormulaPreviewNeeded(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return text.Contains('$') || text.Contains('\\') || text.Contains('^') || text.Contains('_') ||
+               text.Contains('{') || text.Contains('}') || text.Contains('√') || text.Contains('π') ||
+               text.Contains('²') || text.Contains('³') || text.Contains('θ') || text.Contains('λ') ||
+               text.Contains('ω') || text.Contains('ρ') || text.Contains('Δ') || text.Contains('δ') ||
+               text.Contains('φ') || text.Contains('ε') || text.Contains('τ') || text.Contains('μ') ||
+               text.Contains('η') || text.Contains('ν') || text.Contains('Ω') || text.Contains('α') ||
+               text.Contains('β') || text.Contains('γ') || text.Contains('Σ') || text.Contains('∠') ||
+               text.Contains('⊥') || text.Contains('℃') || text.Contains('‰') || text.Contains('∫') ||
+               text.Contains('≈') || text.Contains('≠') || text.Contains('≤') || text.Contains('≥') ||
+               text.Contains('±') || text.Contains('÷') || text.Contains('×') || text.Contains('·') ||
+               text.Contains('∈') || text.Contains('∉') || text.Contains('⊆') || text.Contains('⊂') ||
+               text.Contains('∪') || text.Contains('∩') || text.Contains('∅') || text.Contains('∵') ||
+               text.Contains('∴') || text.Contains('∥') || text.Contains('∼') || text.Contains('∽') ||
+               text.Contains('≌') || text.Contains('→') || text.Contains('⇌') || text.Contains('↑') ||
+               text.Contains('↓');
+    }
+
     private async Task InsertSymbol(string symbol)
     {
         if (_submitted) return;
@@ -536,7 +596,7 @@
     {
         _textAnswer = val;
         await InvokeAsync(StateHasChanged);
-        if (!string.IsNullOrWhiteSpace(val) && (val.Contains("$") || val.Contains("\\") || val.Contains("^") || val.Contains("_") || val.Contains("{") || val.Contains("√") || val.Contains("π")))
+        if (IsFormulaPreviewNeeded(val))
         {
             _ = Task.Run(async () =>
             {

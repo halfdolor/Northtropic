@@ -743,10 +743,30 @@ namespace Northtropic.Services
                 {
                     var cleanU = normU.Replace("·", "").Replace("\\cdot", "").Replace("\\times", "").Replace("*", "").Replace("（", "(").Replace("）", ")").Replace("＝", "=");
                     cleanU = System.Text.RegularExpressions.Regex.Replace(cleanU, @"\\frac\{([^}]+)\}\{([^}]+)\}", "$1/$2");
-                    cleanU = cleanU.Replace("^2", "²").Replace("^{2}", "²").Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ");
+                    cleanU = cleanU.Replace("^2", "²").Replace("^{2}", "²").Replace("^3", "³").Replace("^{3}", "³")
+                                   .Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ")
+                                   .Replace("\\omega", "ω").Replace("\\pi", "π").Replace("\\lambda", "λ")
+                                   .Replace("\\theta", "θ").Replace("\\mu", "μ").Replace("\\rho", "ρ")
+                                   .Replace("\\phi", "φ").Replace("\\Phi", "φ").Replace("\\eta", "η")
+                                   .Replace("\\nu", "ν").Replace("\\tau", "τ").Replace("\\epsilon", "ε")
+                                   .Replace("\\sqrt", "√").Replace("sqrt", "√");
+                    cleanU = cleanU.Replace("r_{n}", "rn").Replace("r_n", "rn").Replace("r_{1}", "r1").Replace("r_1", "r1")
+                                   .Replace("v_{0}", "v0").Replace("v_0", "v0").Replace("t_{1}", "t1").Replace("t_1", "t1")
+                                   .Replace("p_{1}", "p1").Replace("p_1", "p1").Replace("v_{1}", "v1").Replace("v_1", "v1")
+                                   .Replace("q_{1}", "q1").Replace("q_1", "q1").Replace("q_{2}", "q2").Replace("q_2", "q2");
                     var cleanC = normC.Replace("·", "").Replace("\\cdot", "").Replace("\\times", "").Replace("*", "").Replace("（", "(").Replace("）", ")").Replace("＝", "=");
                     cleanC = System.Text.RegularExpressions.Regex.Replace(cleanC, @"\\frac\{([^}]+)\}\{([^}]+)\}", "$1/$2");
-                    cleanC = cleanC.Replace("^2", "²").Replace("^{2}", "²").Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ");
+                    cleanC = cleanC.Replace("^2", "²").Replace("^{2}", "²").Replace("^3", "³").Replace("^{3}", "³")
+                                   .Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ")
+                                   .Replace("\\omega", "ω").Replace("\\pi", "π").Replace("\\lambda", "λ")
+                                   .Replace("\\theta", "θ").Replace("\\mu", "μ").Replace("\\rho", "ρ")
+                                   .Replace("\\phi", "φ").Replace("\\Phi", "φ").Replace("\\eta", "η")
+                                   .Replace("\\nu", "ν").Replace("\\tau", "τ").Replace("\\epsilon", "ε")
+                                   .Replace("\\sqrt", "√").Replace("sqrt", "√");
+                    cleanC = cleanC.Replace("r_{n}", "rn").Replace("r_n", "rn").Replace("r_{1}", "r1").Replace("r_1", "r1")
+                                   .Replace("v_{0}", "v0").Replace("v_0", "v0").Replace("t_{1}", "t1").Replace("t_1", "t1")
+                                   .Replace("p_{1}", "p1").Replace("p_1", "p1").Replace("v_{1}", "v1").Replace("v_1", "v1")
+                                   .Replace("q_{1}", "q1").Replace("q_1", "q1").Replace("q_{2}", "q2").Replace("q_2", "q2");
 
                     if (cleanU.Contains("u=ed") || cleanC.Contains("u=ed") || cleanU.Contains("e=u/d") || cleanC.Contains("e=u/d") || cleanU.Contains("d=u/e") || cleanC.Contains("d=u/e") ||
                         cleanU.Contains("u=de") || cleanC.Contains("u=de") || cleanU.Contains("ed=u") || cleanC.Contains("ed=u") || cleanU.Contains("de=u") || cleanC.Contains("de=u"))
@@ -1003,6 +1023,50 @@ namespace Northtropic.Services
                     if (cleanU.Contains("f=qvb") || cleanC.Contains("f=qvb") || cleanU.Contains("b=f/(qv)") || cleanC.Contains("b=f/(qv)") || cleanU.Contains("v=f/(qb)") || cleanC.Contains("v=f/(qb)") || cleanU.Contains("q=f/(vb)") || cleanC.Contains("q=f/(vb)") || cleanU.Contains("qvbsinθ") || cleanC.Contains("qvbsinθ"))
                     {
                         return $"洛伦兹力公式等价：已自动识别洛伦兹力大小计算式 F=qvB 与磁感应强度/速度移项代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("rn=n²r1") || cleanC.Contains("rn=n²r1") || cleanU.Contains("r1=rn/n²") || cleanC.Contains("r1=rn/n²") || cleanU.Contains("rn/r1=n²") || cleanC.Contains("rn/r1=n²"))
+                    {
+                        return $"玻尔氢原子轨道半径公式等价：已自动识别玻尔量子化轨道半径 rn=n²r1 及其代数变形等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("v=√(gm/r)") || cleanC.Contains("v=√(gm/r)") || cleanU.Contains("v²=gm/r") || cleanC.Contains("v²=gm/r") || cleanU.Contains("m=v²r/g") || cleanC.Contains("m=v²r/g") || cleanU.Contains("r=gm/v²") || cleanC.Contains("r=gm/v²"))
+                    {
+                        return $"天体运行环绕速度公式等价：已自动识别万有引力提供向心力近圆轨道速度 v=√(GM/r) 及其平方与移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("m=ω²r³/g") || cleanC.Contains("m=ω²r³/g") || cleanU.Contains("ω=√(gm/r³)") || cleanC.Contains("ω=√(gm/r³)") || cleanU.Contains("m=4π²r³/(gt²)") || cleanC.Contains("m=4π²r³/(gt²)") || cleanU.Contains("gmt²=4π²r³") || cleanC.Contains("gmt²=4π²r³") || cleanU.Contains("gm=ω²r³") || cleanC.Contains("gm=ω²r³") || cleanU.Contains("ω²r³=gm") || cleanC.Contains("ω²r³=gm"))
+                    {
+                        return $"天体运行角速度与周期向心力关系等价：已自动识别万有引力与角速度及公转周期关系 M=4π²r³/(GT²) 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("t=2π√(l/g)") || cleanC.Contains("t=2π√(l/g)") || cleanU.Contains("g=4π²l/t²") || cleanC.Contains("g=4π²l/t²") || cleanU.Contains("l=gt²/(4π²)") || cleanC.Contains("l=gt²/(4π²)") || cleanU.Contains("gt²=4π²l") || cleanC.Contains("gt²=4π²l"))
+                    {
+                        return $"单摆周期公式等价：已自动识别单摆周期公式 T=2π√(L/g) 与重力加速度测量变式 g=4π²L/T² 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("r=mv/(qb)") || cleanC.Contains("r=mv/(qb)") || cleanU.Contains("mv=qbr") || cleanC.Contains("mv=qbr") || cleanU.Contains("p=qbr") || cleanC.Contains("p=qbr") || cleanU.Contains("v=qbr/m") || cleanC.Contains("v=qbr/m") || cleanU.Contains("b=mv/(qr)") || cleanC.Contains("b=mv/(qr)"))
+                    {
+                        return $"磁场粒子圆周运动半径等价：已自动识别洛伦兹力向心力轨道半径 R=mv/(qB) 与动量移项代数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=blv") || cleanC.Contains("e=blv") || cleanU.Contains("v=e/(bl)") || cleanC.Contains("v=e/(bl)") || cleanU.Contains("b=e/(lv)") || cleanC.Contains("b=e/(lv)") || cleanU.Contains("l=e/(bv)") || cleanC.Contains("l=e/(bv)") || cleanU.Contains("blvsinθ") || cleanC.Contains("blvsinθ"))
+                    {
+                        return $"导体切割磁感线电动势等价：已自动识别动生电动势公式 E=BLv 与参数移项代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=nδφ/δt") || cleanC.Contains("e=nδφ/δt") || cleanU.Contains("nδφ/δt=e") || cleanC.Contains("nδφ/δt=e") || cleanU.Contains("δφ=eδt/n") || cleanC.Contains("δφ=eδt/n") || cleanU.Contains("δt=nδφ/e") || cleanC.Contains("δt=nδφ/e") || cleanU.Contains("eδt=nδφ") || cleanC.Contains("eδt=nδφ"))
+                    {
+                        return $"法拉第电磁感应定律等价：已自动识别法拉第电磁感应定律 E=nΔΦ/Δt 与磁通变化量代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("δx=lλ/d") || cleanC.Contains("δx=lλ/d") || cleanU.Contains("λ=dδx/l") || cleanC.Contains("λ=dδx/l") || cleanU.Contains("l=dδx/λ") || cleanC.Contains("l=dδx/λ") || cleanU.Contains("d=lλ/δx") || cleanC.Contains("d=lλ/δx") || cleanU.Contains("dδx=lλ") || cleanC.Contains("dδx=lλ"))
+                    {
+                        return $"双缝干涉条纹间距公式等价：已自动识别双缝干涉条纹间距 Δx=(L/d)λ 与波长测定代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=pc") || cleanC.Contains("e=pc") || cleanU.Contains("p=e/c") || cleanC.Contains("p=e/c") || cleanU.Contains("c=e/p") || cleanC.Contains("c=e/p") || cleanU.Contains("p=hν/c") || cleanC.Contains("p=hν/c"))
+                    {
+                        return $"光子能量与动量关系等价：已自动识别光子相对论能量与动量关系 E=pc、p=E/c 与频率动量表达式代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("η=w/q1") || cleanC.Contains("η=w/q1") || cleanU.Contains("1-q2/q1") || cleanC.Contains("1-q2/q1") || cleanU.Contains("(q1-q2)/q1") || cleanC.Contains("(q1-q2)/q1") || cleanU.Contains("w=ηq1") || cleanC.Contains("w=ηq1"))
+                    {
+                        return $"热机效率公式等价：已自动识别热机效率 η=W/Q1=(Q1-Q2)/Q1 与吸放热比代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=lδi/δt") || cleanC.Contains("e=lδi/δt") || cleanU.Contains("l=eδt/δi") || cleanC.Contains("l=eδt/δi") || cleanU.Contains("δi=eδt/l") || cleanC.Contains("δi=eδt/l") || cleanU.Contains("eδt=lδi") || cleanC.Contains("eδt=lδi"))
+                    {
+                        return $"自感电动势公式等价：已自动识别自感电动势 E=LΔI/Δt 与自感系数代数等价形式，对应标准公式 [{correct}]";
                     }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
@@ -3424,6 +3488,9 @@ namespace Northtropic.Services
                 s = s.Replace("u_{c}", "uc").Replace("u_c", "uc");
                 s = s.Replace("e_{km}", "ekm").Replace("e_km", "ekm");
                 s = s.Replace("λ_{0}", "λ0").Replace("λ_0", "λ0").Replace("\\lambda_0", "λ0").Replace("\\lambda_{0}", "λ0");
+                s = s.Replace("r_{n}", "rn").Replace("r_n", "rn");
+                s = s.Replace("r_{1}", "r1").Replace("r_1", "r1");
+                s = s.Replace("\\Delta i", "δi").Replace("Δi", "δi").Replace("\\Delta I", "δi").Replace("ΔI", "δi");
                 s = s.Replace("x_{1}", "x1").Replace("x_1", "x1").Replace("x_{2}", "x2").Replace("x_2", "x2");
                 s = s.Replace("y_{1}", "y1").Replace("y_1", "y1").Replace("y_{2}", "y2").Replace("y_2", "y2");
                 s = s.Replace("’", "'").Replace("`", "'").Replace("^{\\prime}", "'").Replace("^\\prime", "'");
@@ -4094,7 +4161,8 @@ namespace Northtropic.Services
             var doubleSlitInterferenceGroup = new HashSet<string>
             {
                 "δx=lλ/d", "lλ/d=δx", "δx=(l/d)λ", "(l/d)λ=δx", "δx=l/d*λ",
-                "λ=dδx/l", "dδx/l=λ", "l=dδx/λ", "dδx/λ=l", "d=lλ/δx", "lλ/δx=d"
+                "λ=dδx/l", "dδx/l=λ", "l=dδx/λ", "dδx/λ=l", "d=lλ/δx", "lλ/δx=d",
+                "dδx=lλ", "lλ=dδx"
             };
             if (doubleSlitInterferenceGroup.Contains(ca) && doubleSlitInterferenceGroup.Contains(cb)) return true;
 
@@ -4407,6 +4475,97 @@ namespace Northtropic.Services
                 "f=qvbsinθ", "qvbsinθ=f"
             };
             if (lorentzForceGroup.Contains(ca) && lorentzForceGroup.Contains(cb)) return true;
+
+            // 109. 玻尔氢原子轨道半径公式与量子化条件: rn = n²r1 <=> r1 = rn/n² <=> rn/r1 = n²
+            var bohrOrbitRadiusGroup = new HashSet<string>
+            {
+                "rn=n²r1", "n²r1=rn", "rn=n^2r1", "n^2r1=rn",
+                "r1=rn/n²", "rn/n²=r1", "r1=rn/n^2", "rn/n^2=r1",
+                "rn/r1=n²", "n²=rn/r1", "rn/r1=n^2", "n^2=rn/r1"
+            };
+            if (bohrOrbitRadiusGroup.Contains(ca) && bohrOrbitRadiusGroup.Contains(cb)) return true;
+
+            // 110. 万有引力与天体近圆轨道环绕速度公式: v = √(GM/r) <=> v² = GM/r <=> GM = v²r <=> M = v²r/G <=> r = GM/v²
+            var celestialOrbitSpeedGroup = new HashSet<string>
+            {
+                "v=√(gm/r)", "√(gm/r)=v", "v=√gm/r", "v²=gm/r", "gm/r=v²",
+                "gm=v²r", "v²r=gm", "m=v²r/g", "v²r/g=m", "r=gm/v²", "gm/v²=r"
+            };
+            if (celestialOrbitSpeedGroup.Contains(ca) && celestialOrbitSpeedGroup.Contains(cb)) return true;
+
+            // 111. 天体运行角速度与周期向心力关系: M = ω²r³/G <=> GM = ω²r³ <=> M = 4π²r³/(GT²) <=> GMT² = 4π²r³ <=> T² = 4π²r³/(GM)
+            var celestialAngularSpeedPeriodGroup = new HashSet<string>
+            {
+                "m=ω²r³/g", "ω²r³/g=m", "gm=ω²r³", "ω²r³=gm", "ω=√(gm/r³)", "√(gm/r³)=ω", "ω²=gm/r³", "gm/r³=ω²",
+                "t²=4π²r³/(gm)", "4π²r³/(gm)=t²", "t²=4π²r³/gm", "4π²r³/gm=t²",
+                "m=4π²r³/(gt²)", "4π²r³/(gt²)=m", "m=4π²r³/gt²", "4π²r³/gt²=m",
+                "gmt²=4π²r³", "4π²r³=gmt²", "r³=gmt²/(4π²)", "gmt²/(4π²)=r³"
+            };
+            if (celestialAngularSpeedPeriodGroup.Contains(ca) && celestialAngularSpeedPeriodGroup.Contains(cb)) return true;
+
+            // 112. 单摆振动周期公式与重力加速度计算: T = 2π√(L/g) <=> T² = 4π²L/g <=> g = 4π²L/T² <=> L = gT²/(4π²) <=> gT² = 4π²L
+            var simplePendulumExtendedGroup = new HashSet<string>
+            {
+                "t=2π√(l/g)", "2π√(l/g)=t", "t=2π√l/g", "t²=4π²l/g", "4π²l/g=t²",
+                "g=4π²l/t²", "4π²l/t²=g", "l=gt²/(4π²)", "gt²/(4π²)=l", "l=gt²/4π²", "gt²/4π²=l",
+                "gt²=4π²l", "4π²l=gt²"
+            };
+            if (simplePendulumExtendedGroup.Contains(ca) && simplePendulumExtendedGroup.Contains(cb)) return true;
+
+            // 113. 匀强磁场中带电粒子做匀速圆周运动轨道半径公式: R = mv/(qB) <=> mv = qBR <=> p = qBR <=> v = qBR/m <=> B = mv/(qR) <=> q = mv/(BR)
+            var magneticCircularOrbitRadiusGroup = new HashSet<string>
+            {
+                "r=mv/(qb)", "mv/(qb)=r", "r=mv/qb", "mv/qb=r",
+                "mv=qbr", "qbr=mv", "p=qbr", "qbr=p",
+                "v=qbr/m", "qbr/m=v", "b=mv/(qr)", "mv/(qr)=b", "b=mv/qr", "mv/qr=b",
+                "q=mv/(br)", "mv/(br)=q", "q=mv/br", "mv/br=q"
+            };
+            if (magneticCircularOrbitRadiusGroup.Contains(ca) && magneticCircularOrbitRadiusGroup.Contains(cb)) return true;
+
+            // 114. 导体棒切割磁感线动生电动势公式: E = BLv <=> E = BLvsinθ <=> v = E/(BL) <=> B = E/(Lv) <=> L = E/(Bv) <=> BLv = E
+            var rodCuttingEmfGroup = new HashSet<string>
+            {
+                "e=blv", "blv=e", "v=e/(bl)", "e/(bl)=v", "v=e/bl", "e/bl=v",
+                "b=e/(lv)", "e/(lv)=b", "b=e/lv", "e/lv=b",
+                "l=e/(bv)", "e/(bv)=l", "l=e/bv", "e/bv=l",
+                "e=blvsinθ", "blvsinθ=e"
+            };
+            if (rodCuttingEmfGroup.Contains(ca) && rodCuttingEmfGroup.Contains(cb)) return true;
+
+            // 115. 法拉第电磁感应定律平均感应电动势公式: E = nΔΦ/Δt <=> ΔΦ = EΔt/n <=> Δt = nΔΦ/E <=> EΔt = nΔΦ <=> E = ΔΦ/Δt <=> ΔΦ = EΔt
+            var faradayInductionLawGroup = new HashSet<string>
+            {
+                "e=nδφ/δt", "nδφ/δt=e", "e=n(δφ/δt)", "n(δφ/δt)=e",
+                "δφ=eδt/n", "eδt/n=δφ", "δt=nδφ/e", "nδφ/e=δt", "eδt=nδφ", "nδφ=eδt",
+                "e=δφ/δt", "δφ/δt=e", "δφ=eδt", "eδt=δφ", "δt=δφ/e", "δφ/e=δt"
+            };
+            if (faradayInductionLawGroup.Contains(ca) && faradayInductionLawGroup.Contains(cb)) return true;
+
+            // 116. 光子相对论能量与动量关系: E = pc <=> p = E/c <=> c = E/p <=> p = hν/c
+            var photonMomentumEnergyGroup = new HashSet<string>
+            {
+                "e=pc", "pc=e", "p=e/c", "e/c=p", "c=e/p", "e/p=c",
+                "p=hν/c", "hν/c=p"
+            };
+            if (photonMomentumEnergyGroup.Contains(ca) && photonMomentumEnergyGroup.Contains(cb)) return true;
+
+            // 117. 热机效率与吸放热关系: η = W/Q1 <=> η = (Q1-Q2)/Q1 <=> η = 1 - Q2/Q1 <=> Q2/Q1 = 1 - η <=> W = ηQ1
+            var thermalEfficiencyGroup = new HashSet<string>
+            {
+                "η=w/q1", "w/q1=η", "η=(q1-q2)/q1", "(q1-q2)/q1=η",
+                "η=1-q2/q1", "1-q2/q1=η", "q2/q1=1-η", "1-η=q2/q1",
+                "w=ηq1", "ηq1=w", "q1=w/η", "w/η=q1"
+            };
+            if (thermalEfficiencyGroup.Contains(ca) && thermalEfficiencyGroup.Contains(cb)) return true;
+
+            // 118. 自感电动势与自感系数公式: E = LΔI/Δt <=> L = EΔt/ΔI <=> ΔI = EΔt/L <=> Δt = LΔI/E <=> EΔt = LΔI
+            var selfInductanceEmfGroup = new HashSet<string>
+            {
+                "e=lδi/δt", "lδi/δt=e", "e=l(δi/δt)", "l(δi/δt)=e",
+                "l=eδt/δi", "eδt/δi=l", "δi=eδt/l", "eδt/l=δi",
+                "δt=lδi/e", "lδi/e=δt", "eδt=lδi", "lδi=eδt"
+            };
+            if (selfInductanceEmfGroup.Contains(ca) && selfInductanceEmfGroup.Contains(cb)) return true;
 
             return false;
         }
