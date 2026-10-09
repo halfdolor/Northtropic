@@ -836,6 +836,10 @@ namespace Northtropic.Services
                     {
                         return $"机械能守恒定律等价：已自动识别动能与势能守恒关系 Ek1+Ep1=Ek2+Ep2 或 ΔEk+ΔEp=0 等价性，对应标准公式 [{correct}]";
                     }
+                    if (cleanU.Contains("qb/(2πm)") || cleanC.Contains("qb/(2πm)") || cleanU.Contains("qb/2πm") || cleanC.Contains("qb/2πm") || cleanU.Contains("2πmf") || cleanC.Contains("2πmf") || cleanU.Contains("ω=qb/m") || cleanC.Contains("ω=qb/m"))
+                    {
+                        return $"回旋加速器回旋频率与周期等价：已自动识别带电粒子磁场回旋周期 T=2πm/(qB) 与回旋频率 f=qB/(2πm) 代数等价形式，对应标准公式 [{correct}]";
+                    }
                     if (cleanU.Contains("qvb=mv²/r") || cleanC.Contains("qvb=mv²/r") || cleanU.Contains("r=mv/(qb)") || cleanC.Contains("r=mv/(qb)") || cleanU.Contains("mv=qbr") || cleanC.Contains("mv=qbr") || cleanU.Contains("t=2πm/(qb)") || cleanC.Contains("t=2πm/(qb)") || cleanU.Contains("t=2πr/v") || cleanC.Contains("t=2πr/v") || cleanU.Contains("r=mv/qb") || cleanC.Contains("r=mv/qb"))
                     {
                         return $"磁场带电粒子圆周运动公式等价：已自动识别洛伦兹力充当向心力 qvB=mv²/r、轨道半径 r=mv/(qB) 及周期 T=2πm/(qB) 代数等价性，对应标准公式 [{correct}]";
@@ -915,6 +919,42 @@ namespace Northtropic.Services
                     if (cleanU.Contains("kq/r²") || cleanC.Contains("kq/r²") || cleanU.Contains("kq/r^2") || cleanC.Contains("kq/r^2") || cleanU.Contains("r²=kq/e") || cleanC.Contains("r²=kq/e") || cleanU.Contains("√(kq/e)") || cleanC.Contains("√(kq/e)"))
                     {
                         return $"点电荷电场强度公式等价：已自动识别真空点电荷场强公式 E=kQ/r² 及其距离与电荷量代数变形等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("kq1q2/r²") || cleanC.Contains("kq1q2/r²") || cleanU.Contains("kq1q2/r^2") || cleanC.Contains("kq1q2/r^2") || cleanU.Contains("r²=kq1q2/f") || cleanC.Contains("r²=kq1q2/f") || cleanU.Contains("√(kq1q2/f)") || cleanC.Contains("√(kq1q2/f)"))
+                    {
+                        return $"库仑定律公式等价：已自动识别真空中点电荷库仑定律 F=kq1q2/r² 及其距离与电荷量代数变形等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("εrs/(4πkd)") || cleanC.Contains("εrs/(4πkd)") || cleanU.Contains("εs/(4πkd)") || cleanC.Contains("εs/(4πkd)") || cleanU.Contains("4πkdc/εr") || cleanC.Contains("4πkdc/εr") || cleanU.Contains("εrs/4πkd") || cleanC.Contains("εrs/4πkd"))
+                    {
+                        return $"平行板电容器决定式等价：已自动识别平行板电容器电容决定式 C=εrS/(4πkd) 及其参数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("p²/(2m)") || cleanC.Contains("p²/(2m)") || cleanU.Contains("√(2ek/m)") || cleanC.Contains("√(2ek/m)") || cleanU.Contains("√(2mek)") || cleanC.Contains("√(2mek)") || cleanU.Contains("2mek=p²") || cleanC.Contains("2mek=p²"))
+                    {
+                        return $"动能公式与动量关系等价：已自动识别动能公式 Ek=1/2mv² 与动量转换关系 Ek=p²/(2m) 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ep/(mg)") || cleanC.Contains("ep/(mg)") || cleanU.Contains("ep/mg") || cleanC.Contains("ep/mg") || cleanU.Contains("ep/(gh)") || cleanC.Contains("ep/(gh)") || cleanU.Contains("ep/gh") || cleanC.Contains("ep/gh"))
+                    {
+                        return $"重力势能公式等价：已自动识别重力势能 Ep=mgh 与高度/质量移项代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("√(2h/g)") || cleanC.Contains("√(2h/g)") || cleanU.Contains("√(2y/g)") || cleanC.Contains("√(2y/g)") || cleanU.Contains("2h/g=t²") || cleanC.Contains("2h/g=t²") || cleanU.Contains("2y/g=t²") || cleanC.Contains("2y/g=t²"))
+                    {
+                        return $"平抛运动下落公式等价：已自动识别平抛运动自由落体时间 t=√(2h/g) 与下落高度 h=1/2gt² 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e-ir") || cleanC.Contains("e-ir") || cleanU.Contains("u+ir=e") || cleanC.Contains("u+ir=e") || cleanU.Contains("i(r+r)") || cleanC.Contains("i(r+r)") || cleanU.Contains("(e-u)/i") || cleanC.Contains("(e-u)/i"))
+                    {
+                        return $"闭合电路欧姆定律等价：已自动识别闭合电路欧姆定律 I=E/(R+r) 与路端电压关系 U=E-Ir 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("φ/s") || cleanC.Contains("φ/s") || cleanU.Contains("φ/b") || cleanC.Contains("φ/b") || cleanU.Contains("bscosθ") || cleanC.Contains("bscosθ") || cleanU.Contains("bssinθ") || cleanC.Contains("bssinθ"))
+                    {
+                        return $"磁通量公式等价：已自动识别磁通量定义式 Φ=BS 及其磁感应强度与投影面积移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("λ/t") || cleanC.Contains("λ/t") || cleanU.Contains("v=λ/t") || cleanC.Contains("v=λ/t") || cleanU.Contains("λ/v=t") || cleanC.Contains("λ/v=t") || cleanU.Contains("t=λ/v") || cleanC.Contains("t=λ/v"))
+                    {
+                        return $"机械波波速与波长频率等价：已自动识别波速关系式 v=λf 与 v=λ/T 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("p1v1=p2v2") || cleanC.Contains("p1v1=p2v2") || cleanU.Contains("p2v2=p1v1") || cleanC.Contains("p2v2=p1v1") || cleanU.Contains("p1/p2=v2/v1") || cleanC.Contains("p1/p2=v2/v1") || cleanU.Contains("v2/v1=p1/p2") || cleanC.Contains("v2/v1=p1/p2"))
+                    {
+                        return $"气体玻意耳定律等价：已自动识别等温变化玻意耳定律 p1V1=p2V2 与 pV=C 代数等价形式，对应标准公式 [{correct}]";
                     }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
@@ -3355,6 +3395,9 @@ namespace Northtropic.Services
                 s = s.Replace("\\Delta x", "δx").Replace("Δx", "δx").Replace("\\Delta X", "δx").Replace("ΔX", "δx");
                 s = s.Replace("\\Delta t", "δt").Replace("Δt", "δt").Replace("\\Delta T", "δt").Replace("ΔT", "δt");
                 s = s.Replace("\\Delta c", "δc").Replace("Δc", "δc").Replace("\\Delta C", "δc").Replace("ΔC", "δc");
+                s = s.Replace("\\Delta\\Phi", "δφ").Replace("\\Delta\\phi", "δφ").Replace("ΔΦ", "δφ").Replace("Δφ", "δφ");
+                s = s.Replace("\\Delta s", "δs").Replace("Δs", "δs").Replace("\\Delta v", "δv").Replace("Δv", "δv");
+                s = s.Replace("r^{2}", "r²").Replace("r^2", "r²");
                 s = s.Replace("\\tau", "τ").Replace("τ", "τ");
                 s = s.Replace("δh_{1}", "δh1").Replace("δh_1", "δh1").Replace("δh_{2}", "δh2").Replace("δh_2", "δh2");
                 s = s.Replace("e_m", "em").Replace("e_{m}", "em").Replace("e_n", "en").Replace("e_{n}", "en");
@@ -4133,6 +4176,94 @@ namespace Northtropic.Services
                 "r=√(kq/e)", "√(kq/e)=r"
             };
             if (electricFieldPointChargeGroup.Contains(ca) && electricFieldPointChargeGroup.Contains(cb)) return true;
+
+            // 89. 库仑定律公式全套移项与开方变式: F = kq1q2/r² <=> kq1q2 = Fr² <=> r² = kq1q2/F <=> r = √(kq1q2/F)
+            var coulombCompleteGroup = new HashSet<string>
+            {
+                "f=kq1q2/r²", "kq1q2/r²=f", "f=kq1q2/r^2", "kq1q2/r^2=f", "kq1q2=fr²", "fr²=kq1q2",
+                "r²=kq1q2/f", "kq1q2/f=r²", "r=√(kq1q2/f)", "√(kq1q2/f)=r", "f=kqq/r²", "kqq/r²=f",
+                "r²=kqq/f", "kqq/f=r²", "r=√(kqq/f)", "√(kqq/f)=r"
+            };
+            if (coulombCompleteGroup.Contains(ca) && coulombCompleteGroup.Contains(cb)) return true;
+
+            // 90. 平行板电容器决定式与介电常数: C = εrS/(4πkd) <=> d = εrS/(4πkC) <=> S = 4πkdC/εr
+            var parallelCapacitorFormulaGroup = new HashSet<string>
+            {
+                "c=εrs/(4πkd)", "εrs/(4πkd)=c", "c=εs/(4πkd)", "εs/(4πkd)=c", "c=εrs/4πkd", "c=εs/4πkd",
+                "d=εrs/(4πkc)", "εrs/(4πkc)=d", "d=εs/(4πkc)", "εs/(4πkc)=d", "d=εrs/4πkc", "d=εs/4πkc",
+                "s=4πkdc/εr", "4πkdc/εr=s", "s=4πkdc/ε", "4πkdc/ε=s", "4πkdc=εrs", "εrs=4πkdc"
+            };
+            if (parallelCapacitorFormulaGroup.Contains(ca) && parallelCapacitorFormulaGroup.Contains(cb)) return true;
+
+            // 91. 动能公式代数变形与动量换算: Ek = 1/2mv² <=> v = √(2Ek/m) <=> Ek = p²/(2m) <=> p = √(2mEk)
+            var kineticEnergyExtendedGroup = new HashSet<string>
+            {
+                "ek=0.5mv²", "0.5mv²=ek", "ek=1/2mv²", "1/2mv²=ek", "ek=mv²/2", "mv²/2=ek",
+                "v²=2ek/m", "2ek/m=v²", "v=√(2ek/m)", "√(2ek/m)=v",
+                "ek=p²/(2m)", "p²/(2m)=ek", "ek=p²/2m", "p²/2m=ek", "p²=2mek", "2mek=p²",
+                "p=√(2mek)", "√(2mek)=p"
+            };
+            if (kineticEnergyExtendedGroup.Contains(ca) && kineticEnergyExtendedGroup.Contains(cb)) return true;
+
+            // 92. 重力势能与高度/质量移项: Ep = mgh <=> h = Ep/(mg) <=> m = Ep/(gh) <=> mg = Ep/h
+            var potentialEnergyExtendedGroup = new HashSet<string>
+            {
+                "ep=mgh", "mgh=ep", "h=ep/(mg)", "ep/(mg)=h", "h=ep/mg", "ep/mg=h",
+                "m=ep/(gh)", "ep/(gh)=m", "m=ep/gh", "ep/gh=m", "mg=ep/h", "ep/h=mg"
+            };
+            if (potentialEnergyExtendedGroup.Contains(ca) && potentialEnergyExtendedGroup.Contains(cb)) return true;
+
+            // 93. 平抛运动自由落体时间与竖直位移: h = 1/2gt² <=> t = √(2h/g) <=> y = 1/2gt² <=> t = √(2y/g)
+            var projectileMotionGroup = new HashSet<string>
+            {
+                "h=0.5gt²", "0.5gt²=h", "h=1/2gt²", "1/2gt²=h", "h=gt²/2", "gt²/2=h",
+                "y=0.5gt²", "0.5gt²=y", "y=1/2gt²", "1/2gt²=y", "y=gt²/2", "gt²/2=y",
+                "t=√(2h/g)", "√(2h/g)=t", "t=√(2y/g)", "√(2y/g)=t",
+                "t²=2h/g", "2h/g=t²", "t²=2y/g", "2y/g=t²"
+            };
+            if (projectileMotionGroup.Contains(ca) && projectileMotionGroup.Contains(cb)) return true;
+
+            // 94. 闭合电路欧姆定律与路端电压: I = E/(R+r) <=> E = I(R+r) <=> U = E - Ir <=> r = (E-U)/I
+            var closedCircuitOhmGroup = new HashSet<string>
+            {
+                "i=e/(r+r)", "e/(r+r)=i", "e=i(r+r)", "i(r+r)=e", "e=ir+ir", "ir+ir=e",
+                "e=u+ir", "u+ir=e", "u=e-ir", "e-ir=u", "ir=e-u", "e-u=ir",
+                "r=(e-u)/i", "(e-u)/i=r"
+            };
+            if (closedCircuitOhmGroup.Contains(ca) && closedCircuitOhmGroup.Contains(cb)) return true;
+
+            // 95. 磁通量定义式与投影面积: Φ = BS <=> B = Φ/S <=> S = Φ/B <=> Φ = BScosθ <=> Φ = BSsinθ
+            var magneticFluxFormulaGroup = new HashSet<string>
+            {
+                "φ=bs", "bs=φ", "b=φ/s", "φ/s=b", "s=φ/b", "φ/b=s",
+                "φ=bscosθ", "bscosθ=φ", "φ=bssinθ", "bssinθ=φ"
+            };
+            if (magneticFluxFormulaGroup.Contains(ca) && magneticFluxFormulaGroup.Contains(cb)) return true;
+
+            // 96. 机械波波速、波长与频率/周期: v = λf <=> v = λ/T <=> λ = vT <=> λ = v/f <=> f = v/λ <=> T = λ/v
+            var waveSpeedPeriodGroup = new HashSet<string>
+            {
+                "v=λf", "λf=v", "v=λ/t", "λ/t=v", "λ=vt", "vt=λ",
+                "λ=v/f", "v/f=λ", "f=v/λ", "v/λ=f", "t=λ/v", "λ/v=t"
+            };
+            if (waveSpeedPeriodGroup.Contains(ca) && waveSpeedPeriodGroup.Contains(cb)) return true;
+
+            // 97. 回旋加速器与磁场粒子回旋周期/频率: T = 2πm/(qB) <=> f = qB/(2πm) <=> ω = qB/m <=> qB = 2πmf
+            var cyclotronFormulaGroup = new HashSet<string>
+            {
+                "t=2πm/(qb)", "2πm/(qb)=t", "t=2πm/qb", "2πm/qb=t",
+                "f=qb/(2πm)", "qb/(2πm)=f", "f=qb/2πm", "qb/2πm=f",
+                "ω=qb/m", "qb/m=ω", "qb=2πmf", "2πmf=qb", "qb=mω", "mω=qb"
+            };
+            if (cyclotronFormulaGroup.Contains(ca) && cyclotronFormulaGroup.Contains(cb)) return true;
+
+            // 98. 气体等温变化玻意耳定律: p1V1 = p2V2 <=> pV = C <=> p1/p2 = V2/V1 <=> p = C/V
+            var boyleLawGroup = new HashSet<string>
+            {
+                "p1v1=p2v2", "p2v2=p1v1", "pv=c", "c=pv",
+                "p1/p2=v2/v1", "v2/v1=p1/p2", "p=c/v", "c/v=p", "v=c/p", "c/p=v"
+            };
+            if (boyleLawGroup.Contains(ca) && boyleLawGroup.Contains(cb)) return true;
 
             return false;
         }

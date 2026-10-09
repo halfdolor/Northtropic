@@ -1011,7 +1011,7 @@
                         }
 
                         <!-- KaTeX 理科公式实时渲染预览框 -->
-                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π")))
+                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && (_textAnswer.Contains("$") || _textAnswer.Contains("\\") || _textAnswer.Contains("^") || _textAnswer.Contains("_") || _textAnswer.Contains("{") || _textAnswer.Contains("√") || _textAnswer.Contains("π") || _textAnswer.Contains("²") || _textAnswer.Contains("³") || _textAnswer.Contains("θ") || _textAnswer.Contains("λ") || _textAnswer.Contains("ω") || _textAnswer.Contains("ρ") || _textAnswer.Contains("Δ") || _textAnswer.Contains("δ") || _textAnswer.Contains("φ") || _textAnswer.Contains("ε") || _textAnswer.Contains("τ")))
                         {
                             <div class="pa-3 my-2 rounded-lg glass-card katex-preview-box" style="border: 1px dashed var(--mud-palette-primary); background: rgba(59, 130, 246, 0.06);">
                                 <div class="d-flex align-center justify-space-between mb-1">
@@ -5130,7 +5130,9 @@
         if (text.Contains('=') || text.Contains('^') || text.Contains('_') || text.Contains('\\') || text.Contains('√') ||
             text.Contains('π') || text.Contains('θ') || text.Contains('λ') || text.Contains('ω') || text.Contains('ρ') ||
             text.Contains('Δ') || text.Contains('δ') || text.Contains('φ') || text.Contains('η') || text.Contains('ν') ||
-            text.Contains('μ') || text.Contains('τ') || text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
+            text.Contains('μ') || text.Contains('τ') || text.Contains('ε') || text.Contains('α') || text.Contains('β') ||
+            text.Contains('γ') || text.Contains('Ω') || text.Contains('Φ') || text.Contains('Σ') ||
+            text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
             text.Contains("->") || text.Contains("→") || text.Contains('|') || text.Contains('·') || text.Contains('×') || text.Contains('÷') ||
             (text.Contains('/') && text.Any(char.IsLetter)) ||
             text.Contains("pi", StringComparison.OrdinalIgnoreCase) ||
@@ -5138,7 +5140,16 @@
             text.Contains("sin", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("cos", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("tan", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("delta", StringComparison.OrdinalIgnoreCase))
+            text.Contains("log", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("ln", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("delta", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("alpha", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("beta", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("gamma", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("omega", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("theta", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("lambda", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("epsilon", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
