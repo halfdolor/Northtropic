@@ -743,8 +743,10 @@ namespace Northtropic.Services
                 {
                     var cleanU = normU.Replace("·", "").Replace("\\cdot", "").Replace("\\times", "").Replace("*", "").Replace("（", "(").Replace("）", ")").Replace("＝", "=");
                     cleanU = System.Text.RegularExpressions.Regex.Replace(cleanU, @"\\frac\{([^}]+)\}\{([^}]+)\}", "$1/$2");
+                    cleanU = cleanU.Replace("^2", "²").Replace("^{2}", "²").Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ");
                     var cleanC = normC.Replace("·", "").Replace("\\cdot", "").Replace("\\times", "").Replace("*", "").Replace("（", "(").Replace("）", ")").Replace("＝", "=");
                     cleanC = System.Text.RegularExpressions.Regex.Replace(cleanC, @"\\frac\{([^}]+)\}\{([^}]+)\}", "$1/$2");
+                    cleanC = cleanC.Replace("^2", "²").Replace("^{2}", "²").Replace("Δ", "δ").Replace("\\delta", "δ").Replace("\\Delta", "δ");
 
                     if (cleanU.Contains("u=ed") || cleanC.Contains("u=ed") || cleanU.Contains("e=u/d") || cleanC.Contains("e=u/d") || cleanU.Contains("d=u/e") || cleanC.Contains("d=u/e") ||
                         cleanU.Contains("u=de") || cleanC.Contains("u=de") || cleanU.Contains("ed=u") || cleanC.Contains("ed=u") || cleanU.Contains("de=u") || cleanC.Contains("de=u"))
@@ -794,6 +796,10 @@ namespace Northtropic.Services
                     {
                         return $"水的离子积常数等价：已自动识别水的离子积 Kw=[H+][OH-] 及其常数值 1.0×10^-14 表达等价性，对应标准公式 [{correct}]";
                     }
+                    if (cleanU.Contains("em-en") || cleanC.Contains("em-en") || cleanU.Contains("e2-e1") || cleanC.Contains("e2-e1"))
+                    {
+                        return $"玻尔氢原子能级跃迁公式等价：已自动识别能级跃迁吸收/辐射光子能量 hν=Em-En 与普朗克频率关系等价形式，对应标准公式 [{correct}]";
+                    }
                     if (cleanU.Contains("hν") || cleanC.Contains("hν") || cleanU.Contains("ek=hf") || cleanC.Contains("ek=hf") || cleanU.Contains("ek=hν") || cleanC.Contains("ek=hν") || cleanU.Contains("ek=hc/λ") || cleanC.Contains("ek=hc/λ") || cleanU.Contains("hf-w0") || cleanC.Contains("hf-w0"))
                     {
                         return $"光电效应方程等价：已自动识别爱因斯坦光电效应方程 Ek=hν-W0 及其极限波长与代数变形等价性，对应标准公式 [{correct}]";
@@ -830,9 +836,45 @@ namespace Northtropic.Services
                     {
                         return $"机械能守恒定律等价：已自动识别动能与势能守恒关系 Ek1+Ep1=Ek2+Ep2 或 ΔEk+ΔEp=0 等价性，对应标准公式 [{correct}]";
                     }
-                    if (cleanU.Contains("gmm/r²") || cleanC.Contains("gmm/r²") || cleanU.Contains("mv²/r") || cleanC.Contains("mv²/r") || cleanU.Contains("gm/r=v²") || cleanC.Contains("gm/r=v²") || cleanU.Contains("√(gm/r)") || cleanC.Contains("√(gm/r)"))
+                    if (cleanU.Contains("qvb=mv²/r") || cleanC.Contains("qvb=mv²/r") || cleanU.Contains("r=mv/(qb)") || cleanC.Contains("r=mv/(qb)") || cleanU.Contains("mv=qbr") || cleanC.Contains("mv=qbr") || cleanU.Contains("t=2πm/(qb)") || cleanC.Contains("t=2πm/(qb)") || cleanU.Contains("t=2πr/v") || cleanC.Contains("t=2πr/v") || cleanU.Contains("r=mv/qb") || cleanC.Contains("r=mv/qb"))
+                    {
+                        return $"磁场带电粒子圆周运动公式等价：已自动识别洛伦兹力充当向心力 qvB=mv²/r、轨道半径 r=mv/(qB) 及周期 T=2πm/(qB) 代数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("gmm/r²") || cleanC.Contains("gmm/r²") || cleanU.Contains("gm/r=v²") || cleanC.Contains("gm/r=v²") || cleanU.Contains("√(gm/r)") || cleanC.Contains("√(gm/r)") || ((cleanU.Contains("mv²/r") || cleanC.Contains("mv²/r")) && (cleanU.Contains("gm") || cleanC.Contains("gm"))))
                     {
                         return $"万有引力与向心力方程等价：已自动识别引力充当向心力 GMm/r²=mv²/r 及其第一宇宙速度代数等价性，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("t=2π√(l/g)") || cleanC.Contains("t=2π√(l/g)") || cleanU.Contains("t²=4π²l/g") || cleanC.Contains("t²=4π²l/g") || cleanU.Contains("g=4π²l/t²") || cleanC.Contains("g=4π²l/t²") || cleanU.Contains("l=gt²/(4π²)") || cleanC.Contains("l=gt²/(4π²)"))
+                    {
+                        return $"单摆周期与重力加速度公式等价：已自动识别简谐运动单摆周期 T=2π√(L/g) 与重力加速度测定公式 g=4π²L/T² 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("δx=lλ/d") || cleanC.Contains("δx=lλ/d") || cleanU.Contains("δx=(l/d)λ") || cleanC.Contains("δx=(l/d)λ") || cleanU.Contains("λ=dδx/l") || cleanC.Contains("λ=dδx/l") || cleanU.Contains("l=dδx/λ") || cleanC.Contains("l=dδx/λ") || cleanU.Contains("d=lλ/δx") || cleanC.Contains("d=lλ/δx"))
+                    {
+                        return $"双缝干涉条纹间距公式等价：已自动识别波动光学双缝干涉条纹间距 Δx=(L/d)λ 与波长测定代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("pv=nrt") || cleanC.Contains("pv=nrt") || cleanU.Contains("nrt=pv") || cleanC.Contains("nrt=pv") || cleanU.Contains("p=nrt/v") || cleanC.Contains("p=nrt/v") || cleanU.Contains("v=nrt/p") || cleanC.Contains("v=nrt/p") || cleanU.Contains("n=pv/(rt)") || cleanC.Contains("n=pv/(rt)") || cleanU.Contains("pv=(m/m)rt") || cleanC.Contains("pv=(m/m)rt"))
+                    {
+                        return $"理想气体状态方程等价：已自动识别克拉珀龙方程 pV=nRT 与摩尔质量质量代数转换形式 pV=(m/M)RT，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("1/u+1/v=1/f") || cleanC.Contains("1/u+1/v=1/f") || cleanU.Contains("1/v+1/u=1/f") || cleanC.Contains("1/v+1/u=1/f") || cleanU.Contains("1/f=1/u+1/v") || cleanC.Contains("1/f=1/u+1/v") || cleanU.Contains("f=uv/(u+v)") || cleanC.Contains("f=uv/(u+v)") || cleanU.Contains("f=(uv)/(u+v)") || cleanC.Contains("f=(uv)/(u+v)"))
+                    {
+                        return $"透镜成像公式等价：已自动识别薄透镜高斯成像公式 1/u + 1/v = 1/f 与焦距计算公式 f=uv/(u+v) 等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("em-en") || cleanC.Contains("em-en") || cleanU.Contains("e2-e1") || cleanC.Contains("e2-e1"))
+                    {
+                        return $"玻尔氢原子能级跃迁公式等价：已自动识别能级跃迁吸收/辐射光子能量 hν=Em-En 与普朗克频率关系等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("e=c/a") || cleanC.Contains("e=c/a") || cleanU.Contains("c=ea") || cleanC.Contains("c=ea") || cleanU.Contains("a=c/e") || cleanC.Contains("a=c/e") || cleanU.Contains("e²=1-b²/a²") || cleanC.Contains("e²=1-b²/a²") || cleanU.Contains("e²=1+b²/a²") || cleanC.Contains("e²=1+b²/a²"))
+                    {
+                        return $"圆锥曲线离心率公式等价：已自动识别解析几何离心率定义 e=c/a 与几何参数 a,b,c 关系等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("δh=δh1+δh2") || cleanC.Contains("δh=δh1+δh2") || cleanU.Contains("δh=δh2+δh1") || cleanC.Contains("δh=δh2+δh1") || cleanU.Contains("δh-δh1=δh2") || cleanC.Contains("δh-δh1=δh2") || cleanU.Contains("δh-δh2=δh1") || cleanC.Contains("δh-δh2=δh1"))
+                    {
+                        return $"盖斯定律与反应热焓变等价：已自动识别盖斯定律分步反应热加和 ΔH=ΔH1+ΔH2 代数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("p=i²r") || cleanC.Contains("p=i²r") || cleanU.Contains("p=u²/r") || cleanC.Contains("p=u²/r") || cleanU.Contains("p=ui") || cleanC.Contains("p=ui") || cleanU.Contains("u=p/i") || cleanC.Contains("u=p/i") || cleanU.Contains("i=p/u") || cleanC.Contains("i=p/u"))
+                    {
+                        return $"电功率综合公式等价：已自动识别电功率 P=UI、P=I²R 与 P=U²/R 代数移项等价形式，对应标准公式 [{correct}]";
                     }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
@@ -3266,6 +3308,10 @@ namespace Northtropic.Services
                 s = s.Replace("\\Delta e_k", "δek").Replace("Δek", "δek").Replace("\\Delta Ek", "δek").Replace("ΔEk", "δek");
                 s = s.Replace("\\Delta e_p", "δep").Replace("Δep", "δep").Replace("\\Delta Ep", "δep").Replace("ΔEp", "δep");
                 s = s.Replace("\\Delta e", "δe").Replace("Δe", "δe").Replace("\\Delta E", "δe").Replace("ΔE", "δe");
+                s = s.Replace("\\Delta h", "δh").Replace("Δh", "δh").Replace("\\Delta H", "δh").Replace("ΔH", "δh");
+                s = s.Replace("\\Delta x", "δx").Replace("Δx", "δx").Replace("\\Delta X", "δx").Replace("ΔX", "δx");
+                s = s.Replace("δh_{1}", "δh1").Replace("δh_1", "δh1").Replace("δh_{2}", "δh2").Replace("δh_2", "δh2");
+                s = s.Replace("e_m", "em").Replace("e_{m}", "em").Replace("e_n", "en").Replace("e_{n}", "en");
                 s = s.Replace("\\sqrt", "√").Replace("sqrt", "√");
                 s = s.Replace("\\varepsilon_r", "εr").Replace("\\varepsilon", "ε").Replace("\\epsilon", "ε").Replace("ε_r", "εr").Replace("ε_{r}", "εr");
                 s = s.Replace("n_a", "na").Replace("n_{a}", "na").Replace("n_A", "na").Replace("n_{A}", "na");
@@ -3885,6 +3931,83 @@ namespace Northtropic.Services
                 "gmm/r²=mω²r", "mω²r=gmm/r²", "gm/r³=ω²", "ω²=gm/r³"
             };
             if (gravitationCentripetalGroup.Contains(ca) && gravitationCentripetalGroup.Contains(cb)) return true;
+
+            // 70. 带电粒子在磁场中的匀速圆周运动: qvB = mv²/r <=> r = mv/(qB) <=> mv = qBr <=> T = 2πm/(qB) <=> T = 2πr/v
+            var magneticCircularMotionGroup = new HashSet<string>
+            {
+                "qvb=mv²/r", "mv²/r=qvb", "r=mv/(qb)", "mv/(qb)=r", "r=mv/qb", "mv/qb=r",
+                "mv=qbr", "qbr=mv", "t=2πm/(qb)", "2πm/(qb)=t", "t=2πm/qb", "2πm/qb=t",
+                "t=2πr/v", "2πr/v=t"
+            };
+            if (magneticCircularMotionGroup.Contains(ca) && magneticCircularMotionGroup.Contains(cb)) return true;
+
+            // 71. 简谐运动单摆周期与重力加速度公式: T = 2π√(L/g) <=> T² = 4π²L/g <=> g = 4π²L/T² <=> L = gT²/(4π²)
+            var pendulumPeriodGroup = new HashSet<string>
+            {
+                "t=2π√(l/g)", "2π√(l/g)=t", "t²=4π²l/g", "4π²l/g=t²",
+                "g=4π²l/t²", "4π²l/t²=g", "l=gt²/(4π²)", "gt²/(4π²)=l",
+                "l=(gt²)/(4π²)", "(gt²)/(4π²)=l"
+            };
+            if (pendulumPeriodGroup.Contains(ca) && pendulumPeriodGroup.Contains(cb)) return true;
+
+            // 72. 波动光学双缝干涉条纹间距公式: Δx = (L/d)λ <=> λ = dΔx/L <=> L = dΔx/λ <=> d = Lλ/Δx
+            var doubleSlitInterferenceGroup = new HashSet<string>
+            {
+                "δx=lλ/d", "lλ/d=δx", "δx=(l/d)λ", "(l/d)λ=δx", "δx=l/d*λ",
+                "λ=dδx/l", "dδx/l=λ", "l=dδx/λ", "dδx/λ=l", "d=lλ/δx", "lλ/δx=d"
+            };
+            if (doubleSlitInterferenceGroup.Contains(ca) && doubleSlitInterferenceGroup.Contains(cb)) return true;
+
+            // 73. 理想气体状态方程（克拉珀龙方程）: pV = nRT <=> p = nRT/V <=> V = nRT/p <=> n = pV/(RT) <=> pV = (m/M)RT
+            var idealGasClapeyronGroup = new HashSet<string>
+            {
+                "pv=nrt", "nrt=pv", "p=nrt/v", "nrt/v=p", "v=nrt/p", "nrt/p=v",
+                "n=pv/(rt)", "pv/(rt)=n", "n=pv/rt", "pv/rt=n",
+                "pv=(m/m)rt", "(m/m)rt=pv", "pv=mrt/m", "mrt/m=pv"
+            };
+            if (idealGasClapeyronGroup.Contains(ca) && idealGasClapeyronGroup.Contains(cb)) return true;
+
+            // 74. 薄透镜成像高斯公式: 1/u + 1/v = 1/f <=> 1/v + 1/u = 1/f <=> 1/f = 1/u + 1/v <=> f = uv/(u+v)
+            var thinLensEquationGroup = new HashSet<string>
+            {
+                "1/u+1/v=1/f", "1/v+1/u=1/f", "1/f=1/u+1/v", "1/f=1/v+1/u",
+                "f=uv/(u+v)", "uv/(u+v)=f", "f=(uv)/(u+v)", "(uv)/(u+v)=f"
+            };
+            if (thinLensEquationGroup.Contains(ca) && thinLensEquationGroup.Contains(cb)) return true;
+
+            // 75. 玻尔氢原子能级跃迁辐射与吸收光子能量公式: hν = Em - En <=> hν = E2 - E1 <=> ΔE = Em - En <=> hf = Em - En <=> hf = E2 - E1
+            var bohrEnergyLevelTransitionGroup = new HashSet<string>
+            {
+                "hν=em-en", "em-en=hν", "hν=e2-e1", "e2-e1=hν",
+                "hf=em-en", "em-en=hf", "hf=e2-e1", "e2-e1=hf",
+                "δe=em-en", "em-en=δe", "δe=e2-e1", "e2-e1=δe"
+            };
+            if (bohrEnergyLevelTransitionGroup.Contains(ca) && bohrEnergyLevelTransitionGroup.Contains(cb)) return true;
+
+            // 76. 圆锥曲线离心率公式: e = c/a <=> c = ea <=> a = c/e <=> e² = 1 - b²/a² <=> e² = 1 + b²/a² <=> e = √(1 - b²/a²)
+            var conicEccentricityGroup = new HashSet<string>
+            {
+                "e=c/a", "c/a=e", "c=ea", "ea=c", "a=c/e", "c/e=a",
+                "e²=1-b²/a²", "1-b²/a²=e²", "e²=1+b²/a²", "1+b²/a²=e²",
+                "e=√(1-b²/a²)", "√(1-b²/a²)=e"
+            };
+            if (conicEccentricityGroup.Contains(ca) && conicEccentricityGroup.Contains(cb)) return true;
+
+            // 77. 盖斯定律与反应热焓变加和: ΔH = ΔH1 + ΔH2 <=> ΔH = ΔH2 + ΔH1 <=> ΔH - ΔH1 = ΔH2 <=> ΔH - ΔH2 = ΔH1
+            var hessLawEnthalpyGroup = new HashSet<string>
+            {
+                "δh=δh1+δh2", "δh=δh2+δh1", "δh1+δh2=δh", "δh2+δh1=δh",
+                "δh-δh1=δh2", "δh2=δh-δh1", "δh-δh2=δh1", "δh1=δh-δh2"
+            };
+            if (hessLawEnthalpyGroup.Contains(ca) && hessLawEnthalpyGroup.Contains(cb)) return true;
+
+            // 78. 电功率与欧姆定律综合: P = I²R <=> P = U²/R <=> P = UI <=> U = P/I <=> I = P/U
+            var electricPowerFormulaGroup = new HashSet<string>
+            {
+                "p=i²r", "i²r=p", "p=u²/r", "u²/r=p", "p=ui", "ui=p",
+                "u=p/i", "p/i=u", "i=p/u", "p/u=i"
+            };
+            if (electricPowerFormulaGroup.Contains(ca) && electricPowerFormulaGroup.Contains(cb)) return true;
 
             return false;
         }

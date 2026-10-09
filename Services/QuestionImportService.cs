@@ -1160,7 +1160,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             foreach (var line in lines)
             {
                 string trim = line.Trim();
-                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Ea-e][\.\、\．\s]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|[①-⑤])\s*");
+                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）)\s*");
                 if (isOptionLine)
                 {
                     foundOptions = true;
@@ -1450,7 +1450,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             if (index >= 0 && index < options.Count)
             {
                 var opt = options[index];
-                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Ea-e][\.\、\．\s]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|[①-⑤])\s*", "");
+                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）)\s*", "");
                 return clean.Trim();
             }
             return "";

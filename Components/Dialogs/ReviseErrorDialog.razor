@@ -190,6 +190,16 @@
                                 </div>
                             </div>
                         }
+
+                        @if (!string.IsNullOrWhiteSpace(_textAnswer) && IsFormulaOrScientificAnswerCandidate(_textAnswer, CurrentActiveQuestion?.Subject))
+                        {
+                            <div class="d-flex align-center gap-1.5 px-3 py-1.5 my-1.5 rounded-lg" style="background: rgba(99, 102, 241, 0.08); border: 1px dashed rgba(99, 102, 241, 0.35);">
+                                <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" Color="Color.Primary" />
+                                <MudText Typo="Typo.caption" Color="Color.Primary" Style="font-weight: 600;">
+                                    ⚡ 智能科学等价引擎已就绪：支持代数移项变体、无序因式、复合单位换算与等价符号自动识别
+                                </MudText>
+                            </div>
+                        }
                     </div>
                 }
 
@@ -676,6 +686,38 @@
         catch { }
         _keyHelperRef?.Dispose();
         _dotNetRef?.Dispose();
+    }
+
+    private static bool IsFormulaOrScientificAnswerCandidate(string text, string? subject)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (text.Contains('=') || text.Contains('^') || text.Contains('_') || text.Contains('\\') || text.Contains('√') ||
+            text.Contains('π') || text.Contains('θ') || text.Contains('λ') || text.Contains('ω') || text.Contains('ρ') ||
+            text.Contains('Δ') || text.Contains('δ') || text.Contains('φ') || text.Contains('η') || text.Contains('ν') ||
+            text.Contains('μ') || text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
+            text.Contains("->") || text.Contains("→") ||
+            (text.Contains('/') && text.Any(char.IsLetter)))
+        {
+            return true;
+        }
+        if (subject == "物理" || subject == "化学" || subject == "数学")
+        {
+            if (text.Contains("m/s", StringComparison.OrdinalIgnoreCase) || text.Contains("km/h", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("g/cm", StringComparison.OrdinalIgnoreCase) || text.Contains("kg/m", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("kw", StringComparison.OrdinalIgnoreCase) || text.Contains("pa", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("mol", StringComparison.OrdinalIgnoreCase) || text.Contains("ev", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("kj", StringComparison.OrdinalIgnoreCase) || text.Contains("j/", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("atm", StringComparison.OrdinalIgnoreCase) || text.Contains("torr", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("mmhg", StringComparison.OrdinalIgnoreCase) || text.Contains("wb", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("gs", StringComparison.OrdinalIgnoreCase) || text.Contains("mhz", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("ghz", StringComparison.OrdinalIgnoreCase) || text.Contains("j·s", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("n/m", StringComparison.OrdinalIgnoreCase) || text.Contains("n·m", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("c/mol", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void Cancel() => MudDialog.Cancel();

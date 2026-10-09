@@ -5142,7 +5142,13 @@
                 text.Contains("g/cm", StringComparison.OrdinalIgnoreCase) || text.Contains("kg/m", StringComparison.OrdinalIgnoreCase) ||
                 text.Contains("kw", StringComparison.OrdinalIgnoreCase) || text.Contains("pa", StringComparison.OrdinalIgnoreCase) ||
                 text.Contains("mol", StringComparison.OrdinalIgnoreCase) || text.Contains("ev", StringComparison.OrdinalIgnoreCase) ||
-                text.Contains("kj", StringComparison.OrdinalIgnoreCase) || text.Contains("j/", StringComparison.OrdinalIgnoreCase))
+                text.Contains("kj", StringComparison.OrdinalIgnoreCase) || text.Contains("j/", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("atm", StringComparison.OrdinalIgnoreCase) || text.Contains("torr", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("mmhg", StringComparison.OrdinalIgnoreCase) || text.Contains("wb", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("gs", StringComparison.OrdinalIgnoreCase) || text.Contains("mhz", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("ghz", StringComparison.OrdinalIgnoreCase) || text.Contains("j·s", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("n/m", StringComparison.OrdinalIgnoreCase) || text.Contains("n·m", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("c/mol", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
