@@ -1160,17 +1160,38 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             foreach (var line in lines)
             {
                 string trim = line.Trim();
-                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）)\s*");
+                bool isOptionLine = System.Text.RegularExpressions.Regex.IsMatch(trim, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）|(?:选项|第)[A-Ea-e][\:\：\.\s\、\-\—]?|[A-Ea-e]项[\:\：\.\s\、\-\—]?)\s*");
                 if (isOptionLine)
                 {
                     foundOptions = true;
                     options.Add(trim);
                 }
-                else if (trim.StartsWith("答案") || trim.StartsWith("【答案】") || trim.StartsWith("参考答案"))
+                else if (trim.StartsWith("答案") || trim.StartsWith("【答案】") || trim.StartsWith("参考答案") || trim.StartsWith("【参考答案】") ||
+                         trim.StartsWith("正确答案") || trim.StartsWith("【正确答案】") || trim.StartsWith("标准答案") || trim.StartsWith("【标准答案】") ||
+                         trim.StartsWith("Ans:") || trim.StartsWith("Answer:") || trim.StartsWith("Key:") ||
+                         trim.StartsWith("[答案]") || trim.StartsWith("（答案）") || trim.StartsWith("[参考答案]"))
                 {
-                    answer = trim.Replace("答案", "").Replace("【", "").Replace("】", "").Replace(":", "").Replace("：", "").Trim();
+                    answer = trim.Replace("参考答案", "")
+                                 .Replace("正确答案", "")
+                                 .Replace("标准答案", "")
+                                 .Replace("答案", "")
+                                 .Replace("Ans:", "", StringComparison.OrdinalIgnoreCase)
+                                 .Replace("Answer:", "", StringComparison.OrdinalIgnoreCase)
+                                 .Replace("Key:", "", StringComparison.OrdinalIgnoreCase)
+                                 .Replace("参考", "")
+                                 .Replace("正确", "")
+                                 .Replace("标准", "")
+                                 .Replace("【", "").Replace("】", "")
+                                 .Replace("[", "").Replace("]", "")
+                                 .Replace("（", "").Replace("）", "")
+                                 .Replace("(", "").Replace(")", "")
+                                 .Replace(":", "").Replace("：", "").Trim();
                 }
-                else if (trim.StartsWith("解析") || trim.StartsWith("【解析】") || trim.StartsWith("考点剖析"))
+                else if (trim.StartsWith("解析") || trim.StartsWith("【解析】") || trim.StartsWith("考点剖析") || trim.StartsWith("【考点剖析】") ||
+                         trim.StartsWith("标准解析") || trim.StartsWith("【标准解析】") || trim.StartsWith("答案解析") || trim.StartsWith("【答案解析】") ||
+                         trim.StartsWith("详解") || trim.StartsWith("【详解】") || trim.StartsWith("详细解答") || trim.StartsWith("【详细解答】") ||
+                         trim.StartsWith("思路点拨") || trim.StartsWith("【思路点拨】") || trim.StartsWith("[解析]") || trim.StartsWith("[详解]") ||
+                         trim.StartsWith("Analysis:") || trim.StartsWith("Explanation:"))
                 {
                     analysis = trim;
                 }
@@ -1450,7 +1471,7 @@ OCR 服务商: 百度智能云 (Baidu AI Cloud) - 通用文字识别(高精度�
             if (index >= 0 && index < options.Count)
             {
                 var opt = options[index];
-                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）)\s*", "");
+                var clean = System.Text.RegularExpressions.Regex.Replace(opt, @"^(?:[A-Ea-e][\.\、\．\:\：\-\—\s\)\）\>]|（[A-Ea-e]）|\([A-Ea-e]\)|\[[A-Ea-e]\]|【[A-Ea-e]】|〖[A-Ea-e]〗|[①-⑤]|\([1-5]\)|（[1-5]）|(?:选项|第)[A-Ea-e][\:\：\.\s\、\-\—]?|[A-Ea-e]项[\:\：\.\s\、\-\—]?)\s*", "");
                 return clean.Trim();
             }
             return "";

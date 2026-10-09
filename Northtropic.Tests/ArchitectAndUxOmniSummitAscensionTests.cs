@@ -119,6 +119,101 @@ namespace Northtropic.Tests
             Assert.Equal(expected, result);
         }
 
+        [Theory]
+        [InlineData("T = 2π√(LC)", "f = 1/(2π√(LC))", true)]
+        [InlineData("T² = 4π²LC", "T = 2π√(LC)", true)]
+        [InlineData("LC = T²/(4π²)", "T² = 4π²LC", true)]
+        [InlineData("ω = 1/√(LC)", "T = 2π√(LC)", true)]
+        public void LcOscillation_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("U = Um/√2", "Um = √2U", true)]
+        [InlineData("U = 0.707Um", "U = Um/√2", true)]
+        [InlineData("I = Im/√2", "Im = √2I", true)]
+        [InlineData("I = √2/2*Im", "I = Im/√2", true)]
+        public void AcEffectivePeak_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("Q = cmΔt", "c = Q/(mΔt)", true)]
+        [InlineData("m = Q/(cΔt)", "Q = cmΔt", true)]
+        [InlineData("Δt = Q/(cm)", "Q = cmΔt", true)]
+        public void HeatCapacityTransfer_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("v = Δc/Δt", "Δc = vΔt", true)]
+        [InlineData("Δt = Δc/v", "v = Δc/Δt", true)]
+        public void ReactionRate_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("c = 1000ρw/M", "w = cM/(1000ρ)", true)]
+        [InlineData("M = 1000ρw/c", "c = 1000ρw/M", true)]
+        [InlineData("c = 1000ρω/M", "c = 1000ρw/M", true)]
+        public void MolarityMassFraction_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("d = |Ax0+By0+C|/√(A²+B²)", "d = (Ax0+By0+C)/√(A²+B²)", true)]
+        public void PointToLineDistance_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("S = 1/2*ab*sinC", "S = 0.5bcsinA", true)]
+        [InlineData("S = 0.5acsinB", "S = 1/2*ab*sinC", true)]
+        public void TriangleSineArea_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("n = sinθ1/sinθ2", "n1sinθ1 = n2sinθ2", true)]
+        [InlineData("n = sini/sinr", "n = sinθ1/sinθ2", true)]
+        public void SnellRefraction_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("U = IB/(nqd)", "UH = IB/(nqd)", true)]
+        [InlineData("nq = IB/(Ud)", "U = IB/(nqd)", true)]
+        public void HallVoltage_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("E = kQ/r²", "r² = kQ/E", true)]
+        [InlineData("r = √(kQ/E)", "E = kQ/r²", true)]
+        public void ElectricFieldPointCharge_Equivalence_EvaluatesCorrectly(string user, string correct, bool expected)
+        {
+            var result = PracticeService.CheckPhysicsFormulaEquivalence(user, correct);
+            Assert.Equal(expected, result);
+        }
+
         #endregion
 
         #region 2. 教学反馈与等价原因生成精准度
@@ -161,6 +256,46 @@ namespace Northtropic.Tests
             var qPower = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "P = UI" };
             var reasonPower = PracticeService.GenerateEquivalentMatchReason(qPower, "P = I²R");
             Assert.Contains("电功率综合公式等价", reasonPower);
+
+            var qLc = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "T = 2π√(LC)" };
+            var reasonLc = PracticeService.GenerateEquivalentMatchReason(qLc, "f = 1/(2π√(LC))");
+            Assert.Contains("LC振荡电路周期与频率公式等价", reasonLc);
+
+            var qAc = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "U = Um/√2" };
+            var reasonAc = PracticeService.GenerateEquivalentMatchReason(qAc, "Um = √2U");
+            Assert.Contains("交变电流有效值与最大值关系等价", reasonAc);
+
+            var qHeat = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "Q = cmΔt" };
+            var reasonHeat = PracticeService.GenerateEquivalentMatchReason(qHeat, "c = Q/(mΔt)");
+            Assert.Contains("比热容与热量计算公式等价", reasonHeat);
+
+            var qRate = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "v = Δc/Δt" };
+            var reasonRate = PracticeService.GenerateEquivalentMatchReason(qRate, "Δc = vΔt");
+            Assert.Contains("化学反应速率公式等价", reasonRate);
+
+            var qMolarity = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "c = 1000ρw/M" };
+            var reasonMolarity = PracticeService.GenerateEquivalentMatchReason(qMolarity, "w = cM/(1000ρ)");
+            Assert.Contains("物质的量浓度与质量分数换算等价", reasonMolarity);
+
+            var qDist = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "d = |Ax0+By0+C|/√(A²+B²)" };
+            var reasonDist = PracticeService.GenerateEquivalentMatchReason(qDist, "d = (Ax0+By0+C)/√(A²+B²)");
+            Assert.Contains("点到直线距离公式等价", reasonDist);
+
+            var qSineArea = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "S = 1/2*ab*sinC" };
+            var reasonSineArea = PracticeService.GenerateEquivalentMatchReason(qSineArea, "S = 0.5bcsinA");
+            Assert.Contains("三角形面积正弦公式等价", reasonSineArea);
+
+            var qSnell = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "n = sinθ1/sinθ2" };
+            var reasonSnell = PracticeService.GenerateEquivalentMatchReason(qSnell, "n1sinθ1 = n2sinθ2");
+            Assert.Contains("光的折射定律等价", reasonSnell);
+
+            var qHall = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "UH = IB/(nqd)" };
+            var reasonHall = PracticeService.GenerateEquivalentMatchReason(qHall, "U = IB/(nqd)");
+            Assert.Contains("霍尔效应电势差公式等价", reasonHall);
+
+            var qPointField = new Question { Type = QuestionType.FillInBlank, CorrectAnswer = "E = kQ/r²" };
+            var reasonPointField = PracticeService.GenerateEquivalentMatchReason(qPointField, "r² = kQ/E");
+            Assert.Contains("点电荷电场强度公式等价", reasonPointField);
         }
 
         #endregion
@@ -223,6 +358,34 @@ namespace Northtropic.Tests
             Assert.Equal("线粒体染色需使用甲基绿染色剂", QuestionImportService.ExtractOptionText(options, 3));
         }
 
+        [Fact]
+        public void ParseLinesToQuestion_RecognizesAdvancedOptionAndAnswerAnalysisPrefixes()
+        {
+            var lines = new List<string>
+            {
+                "下列关于近代物理的说法中正确的是：",
+                "A> 普朗克提出了量子假说成功解释了黑体辐射规律",
+                "选项B：玻尔原子模型完全否定了卢瑟福核式结构学说",
+                "C项- 德布罗意首先提出了电子自旋假说",
+                "D. 放射性元素的半衰期随外界压强升高而显著变短",
+                "【参考答案】A",
+                "【详细解答】普朗克在研究黑体辐射时提出能量子假说，奠定了量子论基石；玻尔模型是在卢瑟福核式结构基础上提出的。"
+            };
+
+            var question = QuestionImportService.ParseLinesToQuestion(lines, "高中物理", "高三年级", "modern_physics.png");
+            Assert.NotNull(question);
+            Assert.Equal("A", question.CorrectAnswer);
+            Assert.Contains("普朗克在研究黑体辐射时提出能量子假说", question.StandardAnalysis);
+
+            var options = System.Text.Json.JsonSerializer.Deserialize<List<string>>(question.OptionsJson);
+            Assert.NotNull(options);
+            Assert.Equal(4, options.Count);
+            Assert.Equal("普朗克提出了量子假说成功解释了黑体辐射规律", QuestionImportService.ExtractOptionText(options, 0));
+            Assert.Equal("玻尔原子模型完全否定了卢瑟福核式结构学说", QuestionImportService.ExtractOptionText(options, 1));
+            Assert.Equal("德布罗意首先提出了电子自旋假说", QuestionImportService.ExtractOptionText(options, 2));
+            Assert.Equal("放射性元素的半衰期随外界压强升高而显著变短", QuestionImportService.ExtractOptionText(options, 3));
+        }
+
         #endregion
 
         #region 4. 系统健康数据自愈深度清洗验证
@@ -278,6 +441,65 @@ namespace Northtropic.Tests
                 Assert.Contains("λ≥1", healedQ.StandardAnalysis);
                 Assert.Contains("Δ≈0", healedQ.StandardAnalysis);
                 Assert.Contains("—", healedQ.StandardAnalysis);
+            }
+            finally
+            {
+                context.Dispose();
+                connection.Dispose();
+            }
+        }
+
+        [Fact]
+        public async Task SystemHealthService_DeepHealSystemDataAsync_CleansExtendedScientificEntities()
+        {
+            var (context, connection) = TestDbContextFactory.CreateInMemoryContext();
+            try
+            {
+                var q = new Question
+                {
+                    Id = Guid.NewGuid(),
+                    Subject = "高中物理",
+                    Category = "电磁学与近代物理",
+                    GradeTarget = "高三年级",
+                    Type = QuestionType.SingleChoice,
+                    Stem = "计算剪切应力&tau;、光子频率&nu;与电阻率&rho;，求磁通量&phi;与感应电动势&epsilon;之比&#8730;2&#960;，以及级数&#8721;总和：",
+                    CorrectAnswer = "A",
+                    StandardAnalysis = "详解：由法拉第电磁感应定律与欧姆定律综合推导，积分&#8747;E·dl = -d&Phi;/dt，正比关系为&#8733;常数。",
+                    OptionsJson = "[\"A. 正确\", \"B. 错误\"]"
+                };
+                context.Questions.Add(q);
+                await context.SaveChangesAsync();
+
+                var healthService = new SystemHealthService(context, null);
+                var healedCount = await healthService.HealCorruptedQuestionsAsync();
+
+                Assert.True(healedCount >= 0);
+                var healedQ = await context.Questions.FirstAsync(item => item.Id == q.Id);
+
+                Assert.DoesNotContain("&tau;", healedQ.Stem);
+                Assert.DoesNotContain("&nu;", healedQ.Stem);
+                Assert.DoesNotContain("&rho;", healedQ.Stem);
+                Assert.DoesNotContain("&phi;", healedQ.Stem);
+                Assert.DoesNotContain("&epsilon;", healedQ.Stem);
+                Assert.DoesNotContain("&#8730;", healedQ.Stem);
+                Assert.DoesNotContain("&#960;", healedQ.Stem);
+                Assert.DoesNotContain("&#8721;", healedQ.Stem);
+
+                Assert.Contains("τ", healedQ.Stem);
+                Assert.Contains("ν", healedQ.Stem);
+                Assert.Contains("ρ", healedQ.Stem);
+                Assert.Contains("φ", healedQ.Stem);
+                Assert.Contains("ε", healedQ.Stem);
+                Assert.Contains("√2π", healedQ.Stem);
+                Assert.Contains("∑", healedQ.Stem);
+
+                Assert.DoesNotContain("&#8747;", healedQ.StandardAnalysis);
+                Assert.DoesNotContain("&Phi;", healedQ.StandardAnalysis);
+                Assert.DoesNotContain("&#8733;", healedQ.StandardAnalysis);
+
+                Assert.Contains("∫", healedQ.StandardAnalysis);
+                Assert.Contains("Φ", healedQ.StandardAnalysis);
+                Assert.Contains("∝", healedQ.StandardAnalysis);
             }
             finally
             {

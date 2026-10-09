@@ -694,9 +694,15 @@
         if (text.Contains('=') || text.Contains('^') || text.Contains('_') || text.Contains('\\') || text.Contains('√') ||
             text.Contains('π') || text.Contains('θ') || text.Contains('λ') || text.Contains('ω') || text.Contains('ρ') ||
             text.Contains('Δ') || text.Contains('δ') || text.Contains('φ') || text.Contains('η') || text.Contains('ν') ||
-            text.Contains('μ') || text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
-            text.Contains("->") || text.Contains("→") ||
-            (text.Contains('/') && text.Any(char.IsLetter)))
+            text.Contains('μ') || text.Contains('τ') || text.Contains("²") || text.Contains("³") || text.Contains("<=>") || text.Contains("⇌") ||
+            text.Contains("->") || text.Contains("→") || text.Contains('|') || text.Contains('·') || text.Contains('×') || text.Contains('÷') ||
+            (text.Contains('/') && text.Any(char.IsLetter)) ||
+            text.Contains("pi", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("sqrt", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("sin", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("cos", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("tan", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("delta", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

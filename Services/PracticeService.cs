@@ -876,6 +876,46 @@ namespace Northtropic.Services
                     {
                         return $"电功率综合公式等价：已自动识别电功率 P=UI、P=I²R 与 P=U²/R 代数移项等价形式，对应标准公式 [{correct}]";
                     }
+                    if (cleanU.Contains("2π√(lc)") || cleanC.Contains("2π√(lc)") || cleanU.Contains("4π²lc") || cleanC.Contains("4π²lc") || cleanU.Contains("1/(2π√(lc))") || cleanC.Contains("1/(2π√(lc))") || cleanU.Contains("1/√(lc)") || cleanC.Contains("1/√(lc)"))
+                    {
+                        return $"LC振荡电路周期与频率公式等价：已自动识别电磁振荡周期 T=2π√(LC) 与固有频率 f=1/(2π√(LC)) 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("u=um/√2") || cleanC.Contains("u=um/√2") || cleanU.Contains("um=√2u") || cleanC.Contains("um=√2u") || cleanU.Contains("i=im/√2") || cleanC.Contains("i=im/√2") || cleanU.Contains("im=√2i") || cleanC.Contains("im=√2i") || cleanU.Contains("0.707um") || cleanC.Contains("0.707um") || cleanU.Contains("0.707im") || cleanC.Contains("0.707im"))
+                    {
+                        return $"交变电流有效值与最大值关系等价：已自动识别正弦交流电有效值与峰值关系 U=Um/√2 及 I=Im/√2 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("q=cmδt") || cleanC.Contains("q=cmδt") || cleanU.Contains("cmδt=q") || cleanC.Contains("cmδt=q") || cleanU.Contains("c=q/(mδt)") || cleanC.Contains("c=q/(mδt)") || cleanU.Contains("δt=q/(cm)") || cleanC.Contains("δt=q/(cm)") || cleanU.Contains("m=q/(cδt)") || cleanC.Contains("m=q/(cδt)"))
+                    {
+                        return $"比热容与热量计算公式等价：已自动识别物体吸放热公式 Q=cmΔt 及其比热容与温变代数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("v=δc/δt") || cleanC.Contains("v=δc/δt") || cleanU.Contains("δc=vδt") || cleanC.Contains("δc=vδt") || cleanU.Contains("δt=δc/v") || cleanC.Contains("δt=δc/v"))
+                    {
+                        return $"化学反应速率公式等价：已自动识别反应速率基本定义式 v=Δc/Δt 及其浓度变化量与时间代数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("1000ρw/m") || cleanC.Contains("1000ρw/m") || cleanU.Contains("1000ρω/m") || cleanC.Contains("1000ρω/m") || cleanU.Contains("cm/(1000ρ)") || cleanC.Contains("cm/(1000ρ)") || cleanU.Contains("cm/1000ρ") || cleanC.Contains("cm/1000ρ"))
+                    {
+                        return $"物质的量浓度与质量分数换算等价：已自动识别溶液物质的量浓度换算公式 c=1000ρw/M 及其质量分数与摩尔质量变形形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("√(a²+b²)") || cleanC.Contains("√(a²+b²)") || cleanU.Contains("√(a^2+b^2)") || cleanC.Contains("√(a^2+b^2)"))
+                    {
+                        return $"点到直线距离公式等价：已自动识别平面解析几何点到直线距离公式 d=|Ax0+By0+C|/√(A²+B²) 标准与变形形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("0.5absinc") || cleanC.Contains("0.5absinc") || cleanU.Contains("0.5bcsina") || cleanC.Contains("0.5bcsina") || cleanU.Contains("0.5acsina") || cleanC.Contains("0.5acsina") || cleanU.Contains("0.5acsinb") || cleanC.Contains("0.5acsinb"))
+                    {
+                        return $"三角形面积正弦公式等价：已自动识别三角形面积正弦定理形式 S=1/2·ab·sinC 及其轮换对称等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("sinθ1/sinθ2") || cleanC.Contains("sinθ1/sinθ2") || cleanU.Contains("n1sinθ1=n2sinθ2") || cleanC.Contains("n1sinθ1=n2sinθ2") || cleanU.Contains("sini/sinr") || cleanC.Contains("sini/sinr"))
+                    {
+                        return $"光的折射定律等价：已自动识别斯涅尔折射定律 n=sinθ1/sinθ2 与介质折射率等式 n1·sinθ1=n2·sinθ2 代数等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("ib/(nqd)") || cleanC.Contains("ib/(nqd)") || cleanU.Contains("ib/nqd") || cleanC.Contains("ib/nqd") || cleanU.Contains("nqud") || cleanC.Contains("nqud") || cleanU.Contains("ib/(ud)") || cleanC.Contains("ib/(ud)"))
+                    {
+                        return $"霍尔效应电势差公式等价：已自动识别霍尔电压 UH=IB/(nqd) 与微观载流子浓度代数移项等价形式，对应标准公式 [{correct}]";
+                    }
+                    if (cleanU.Contains("kq/r²") || cleanC.Contains("kq/r²") || cleanU.Contains("kq/r^2") || cleanC.Contains("kq/r^2") || cleanU.Contains("r²=kq/e") || cleanC.Contains("r²=kq/e") || cleanU.Contains("√(kq/e)") || cleanC.Contains("√(kq/e)"))
+                    {
+                        return $"点电荷电场强度公式等价：已自动识别真空点电荷场强公式 E=kQ/r² 及其距离与电荷量代数变形等价形式，对应标准公式 [{correct}]";
+                    }
                     return $"物理核心定律与公式等价：已自动识别物理运动学/力学/电学/光学公式的代数移项与参数等价性，对应标准公式 [{correct}]";
                 }
 
@@ -3290,6 +3330,9 @@ namespace Northtropic.Services
                 s = s.Replace("v_{1}", "v1").Replace("v_1", "v1").Replace("v_{2}", "v2").Replace("v_2", "v2");
                 s = s.Replace("w_{0}", "w0").Replace("w_0", "w0");
                 s = s.Replace("v_{m}", "vm").Replace("v_m", "vm");
+                s = s.Replace("u_{m}", "um").Replace("u_m", "um");
+                s = s.Replace("i_{m}", "im").Replace("i_m", "im");
+                s = s.Replace("u_{h}", "uh").Replace("u_h", "uh");
                 s = s.Replace("x_{1}", "x1").Replace("x_1", "x1").Replace("x_{2}", "x2").Replace("x_2", "x2");
                 s = s.Replace("y_{1}", "y1").Replace("y_1", "y1").Replace("y_{2}", "y2").Replace("y_2", "y2");
                 s = s.Replace("’", "'").Replace("`", "'").Replace("^{\\prime}", "'").Replace("^\\prime", "'");
@@ -3310,6 +3353,9 @@ namespace Northtropic.Services
                 s = s.Replace("\\Delta e", "δe").Replace("Δe", "δe").Replace("\\Delta E", "δe").Replace("ΔE", "δe");
                 s = s.Replace("\\Delta h", "δh").Replace("Δh", "δh").Replace("\\Delta H", "δh").Replace("ΔH", "δh");
                 s = s.Replace("\\Delta x", "δx").Replace("Δx", "δx").Replace("\\Delta X", "δx").Replace("ΔX", "δx");
+                s = s.Replace("\\Delta t", "δt").Replace("Δt", "δt").Replace("\\Delta T", "δt").Replace("ΔT", "δt");
+                s = s.Replace("\\Delta c", "δc").Replace("Δc", "δc").Replace("\\Delta C", "δc").Replace("ΔC", "δc");
+                s = s.Replace("\\tau", "τ").Replace("τ", "τ");
                 s = s.Replace("δh_{1}", "δh1").Replace("δh_1", "δh1").Replace("δh_{2}", "δh2").Replace("δh_2", "δh2");
                 s = s.Replace("e_m", "em").Replace("e_{m}", "em").Replace("e_n", "en").Replace("e_{n}", "en");
                 s = s.Replace("\\sqrt", "√").Replace("sqrt", "√");
@@ -4008,6 +4054,85 @@ namespace Northtropic.Services
                 "u=p/i", "p/i=u", "i=p/u", "p/u=i"
             };
             if (electricPowerFormulaGroup.Contains(ca) && electricPowerFormulaGroup.Contains(cb)) return true;
+
+            // 79. LC 振荡电路周期与频率公式: T = 2π√(LC) <=> T² = 4π²LC <=> LC = T²/(4π²) <=> f = 1/(2π√(LC)) <=> ω = 1/√(LC)
+            var lcOscillationGroup = new HashSet<string>
+            {
+                "t=2π√(lc)", "2π√(lc)=t", "t²=4π²lc", "4π²lc=t²", "lc=t²/(4π²)", "t²/(4π²)=lc",
+                "f=1/(2π√(lc))", "1/(2π√(lc))=f", "f=1/(2π√lc)", "1/(2π√lc)=f", "ω=1/√(lc)", "1/√(lc)=ω", "ω=1/√lc", "1/√lc=ω"
+            };
+            if (lcOscillationGroup.Contains(ca) && lcOscillationGroup.Contains(cb)) return true;
+
+            // 80. 正弦交变电流有效值与最大值关系: U = Um/√2 <=> Um = √2U <=> I = Im/√2 <=> Im = √2I
+            var acEffectivePeakGroup = new HashSet<string>
+            {
+                "u=um/√2", "um/√2=u", "um=√2u", "√2u=um", "u=0.707um", "0.707um=u", "um/u=√2", "√2=um/u", "u/um=1/√2", "1/√2=u/um", "u=√2/2um", "√2/2um=u", "u=√2/2*um", "u=(√2/2)um", "u=√2um/2", "√2um/2=u",
+                "i=im/√2", "im/√2=i", "im=√2i", "√2i=im", "i=0.707im", "0.707im=i", "im/i=√2", "√2=im/i", "i/im=1/√2", "1/√2=i/im", "i=√2/2im", "√2/2im=i", "i=√2/2*im", "i=(√2/2)im", "i=√2im/2", "√2im/2=i"
+            };
+            if (acEffectivePeakGroup.Contains(ca) && acEffectivePeakGroup.Contains(cb)) return true;
+
+            // 81. 比热容与热量吸放热计算公式: Q = cmΔt <=> c = Q/(mΔt) <=> m = Q/(cΔt) <=> Δt = Q/(cm)
+            var heatCapacityTransferGroup = new HashSet<string>
+            {
+                "q=cmδt", "cmδt=q", "c=q/(mδt)", "q/(mδt)=c", "c=q/mδt", "q/mδt=c",
+                "m=q/(cδt)", "q/(cδt)=m", "m=q/cδt", "q/cδt=m", "δt=q/(cm)", "q/(cm)=δt", "δt=q/cm", "q/cm=δt"
+            };
+            if (heatCapacityTransferGroup.Contains(ca) && heatCapacityTransferGroup.Contains(cb)) return true;
+
+            // 82. 化学反应速率计算公式: v = Δc/Δt <=> Δc = vΔt <=> Δt = Δc/v
+            var reactionRateGroup = new HashSet<string>
+            {
+                "v=δc/δt", "δc/δt=v", "δc=vδt", "vδt=δc", "δt=δc/v", "δc/v=δt"
+            };
+            if (reactionRateGroup.Contains(ca) && reactionRateGroup.Contains(cb)) return true;
+
+            // 83. 物质的量浓度与质量分数/密度换算: c = 1000ρw/M <=> w = cM/(1000ρ) <=> M = 1000ρw/c
+            var molarityMassFractionGroup = new HashSet<string>
+            {
+                "c=1000ρw/m", "1000ρw/m=c", "c=1000ρω/m", "1000ρω/m=c", "c=(1000ρw)/m", "(1000ρw)/m=c",
+                "w=cm/(1000ρ)", "cm/(1000ρ)=w", "w=cm/1000ρ", "cm/1000ρ=w", "ω=cm/(1000ρ)", "cm/(1000ρ)=ω",
+                "m=1000ρw/c", "1000ρw/c=m", "m=1000ρω/c", "1000ρω/c=m"
+            };
+            if (molarityMassFractionGroup.Contains(ca) && molarityMassFractionGroup.Contains(cb)) return true;
+
+            // 84. 平面解析几何点到直线距离公式: d = |Ax0+By0+C|/√(A²+B²)
+            var pointToLineDistanceGroup = new HashSet<string>
+            {
+                "d=(ax0+by0+c)/√(a²+b²)", "(ax0+by0+c)/√(a²+b²)=d", "d=ax0+by0+c/√(a²+b²)", "ax0+by0+c/√(a²+b²)=d",
+                "d=(ax0+by0+c)/√(a^2+b^2)", "(ax0+by0+c)/√(a^2+b^2)=d"
+            };
+            if (pointToLineDistanceGroup.Contains(ca) && pointToLineDistanceGroup.Contains(cb)) return true;
+
+            // 85. 任意三角形面积正弦公式: S = 1/2*ab*sinC <=> S = 1/2*bc*sinA <=> S = 1/2*ac*sinB
+            var triangleSineAreaGroup = new HashSet<string>
+            {
+                "s=0.5absinc", "0.5absinc=s", "s=0.5bcsina", "0.5bcsina=s", "s=0.5acsina", "0.5acsina=s", "s=0.5acsinb", "0.5acsinb=s"
+            };
+            if (triangleSineAreaGroup.Contains(ca) && triangleSineAreaGroup.Contains(cb)) return true;
+
+            // 86. 光的折射定律（斯涅尔定律）: n = sinθ1/sinθ2 <=> n1*sinθ1 = n2*sinθ2 <=> n = sini/sinr
+            var snellRefractionGroup = new HashSet<string>
+            {
+                "n=sinθ1/sinθ2", "sinθ1/sinθ2=n", "n1sinθ1=n2sinθ2", "n2sinθ2=n1sinθ1",
+                "n=sini/sinr", "sini/sinr=n", "n1sini=n2sinr", "n2sinr=n1sini"
+            };
+            if (snellRefractionGroup.Contains(ca) && snellRefractionGroup.Contains(cb)) return true;
+
+            // 87. 霍尔效应电势差公式: UH = IB/(nqd) <=> U = IB/(nqd) <=> nq = IB/(Ud) <=> IB = nqUd
+            var hallVoltageGroup = new HashSet<string>
+            {
+                "u=ib/(nqd)", "ib/(nqd)=u", "u=ib/nqd", "ib/nqd=u", "uh=ib/(nqd)", "ib/(nqd)=uh",
+                "nq=ib/(ud)", "ib/(ud)=nq", "ib=nqud", "nqud=ib"
+            };
+            if (hallVoltageGroup.Contains(ca) && hallVoltageGroup.Contains(cb)) return true;
+
+            // 88. 点电荷电场强度公式: E = kQ/r² <=> kQ = Er² <=> r² = kQ/E <=> r = √(kQ/E)
+            var electricFieldPointChargeGroup = new HashSet<string>
+            {
+                "e=kq/r²", "kq/r²=e", "e=kq/r^2", "kq/r^2=e", "kq=er²", "er²=kq", "r²=kq/e", "kq/e=r²",
+                "r=√(kq/e)", "√(kq/e)=r"
+            };
+            if (electricFieldPointChargeGroup.Contains(ca) && electricFieldPointChargeGroup.Contains(cb)) return true;
 
             return false;
         }
