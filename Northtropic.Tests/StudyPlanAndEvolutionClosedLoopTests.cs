@@ -395,5 +395,141 @@ namespace Northtropic.Tests
                 Assert.True(report.WeakCategoriesReducedCount >= 0);
             }
         }
+
+        [Fact]
+        public async Task StudyPlanService_GenerateAdaptivePlan_WithImprovementInsight_ShouldEvolveAdvancingPlan()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User
+                {
+                    Id = Guid.NewGuid(),
+                    Username = "进阶生",
+                    Role = UserRole.Student,
+                    Grade = "初中三年级"
+                };
+                db.Users.Add(student);
+
+                // 添加上一阶段已显著突破的闭环洞察记录
+                var insight = new EvolutionClosedLoopInsight
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    AnalyzedAt = DateTime.Now.AddMinutes(-5),
+                    EvaluationStatus = ProgressEvaluationStatus.Progressing,
+                    AccuracyDelta = 8.5,
+                    SpeedDeltaSeconds = 5.0,
+                    WeaknessOvercomeCount = 2,
+                    PurifiedErrorsCount = 3,
+                    PotentialScore = 92,
+                    SuccessExperiencesCsv = "0,1,2",
+                    SuccessExperienceSummary = "在因式分解上集中攻坚突破",
+                    NextEvolutionStrategy = "向高维综合题发起冲刺"
+                };
+                db.EvolutionClosedLoopInsights.Add(insight);
+
+                // 添加考点试题
+                var q1 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "因式分解", Stem = "Q1", OptionsJson = "[]", CorrectAnswer = "A" };
+                var q2 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "二次函数", Stem = "Q2", OptionsJson = "[]", CorrectAnswer = "B" };
+                db.Questions.AddRange(q1, q2);
+
+                // 模拟因式分解近期 3 题全对（已突破）
+                for (int i = 0; i < 3; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = q1.Id,
+                        Question = q1,
+                        IsCorrect = true,
+                        TimeTakenSeconds = 12,
+                        AnsweredAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                // 执行生成下一阶段自适应计划
+                var plan = await planService.GenerateAdaptivePlanAsync(student.Id, "数学");
+
+                Assert.NotNull(plan);
+                Assert.Contains("突破进阶", plan.Title);
+                Assert.Equal(18, plan.DailyTargetQuestions);
+                Assert.Equal(88.0, plan.TargetAccuracyRate);
+                Assert.Contains("闭环经验进阶", plan.PlanGoalSummary);
+                Assert.Contains("恭喜", plan.LatestSupervisionMessage);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_GenerateAdaptivePlan_WithPrerequisiteDeficit_ShouldInsertPrerequisiteTask()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User
+                {
+                    Id = Guid.NewGuid(),
+                    Username = "卡点生",
+                    Role = UserRole.Student,
+                    Grade = "初中二年级"
+                };
+                db.Users.Add(student);
+
+                // 添加上一阶段遭遇瓶颈、诊断出前置知识网断层的闭环洞察
+                var insight = new EvolutionClosedLoopInsight
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    AnalyzedAt = DateTime.Now.AddMinutes(-10),
+                    EvaluationStatus = ProgressEvaluationStatus.Regressing,
+                    AccuracyDelta = -6.0,
+                    SpeedDeltaSeconds = -2.0,
+                    WeaknessOvercomeCount = 0,
+                    PurifiedErrorsCount = 0,
+                    PotentialScore = 55,
+                    FailureReasonsCsv = $"{(int)ProgressFailureReason.PrerequisiteKnowledgeDeficit},{(int)ProgressFailureReason.InsufficientVolume}",
+                    RootCauseDiagnosis = "压强与浮力受阻于力学与牛顿定律未掌握",
+                    CorrectivePrescription = "回溯巩固前置基础"
+                };
+                db.EvolutionClosedLoopInsights.Add(insight);
+
+                // 物理题目：目标考点为压强与浮力，前置为力学与牛顿定律
+                var qTarget = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "压强与浮力", Stem = "浮力题", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 3 };
+                var qPrereq = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "力学与牛顿定律", Stem = "牛顿题", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 2 };
+                db.Questions.AddRange(qTarget, qPrereq);
+
+                // 压强与浮力答题做错且进错题库
+                db.PracticeRecords.Add(new PracticeRecord { Id = Guid.NewGuid(), UserId = student.Id, QuestionId = qTarget.Id, Question = qTarget, IsCorrect = false, AnsweredAt = DateTime.Now.AddDays(-1) });
+                db.ErrorItems.Add(new ErrorItem { Id = Guid.NewGuid(), UserId = student.Id, QuestionId = qTarget.Id, Question = qTarget, IsMastered = false });
+
+                // 前置力学与牛顿定律未掌握（有未净化的错题）
+                db.ErrorItems.Add(new ErrorItem { Id = Guid.NewGuid(), UserId = student.Id, QuestionId = qPrereq.Id, Question = qPrereq, IsMastered = false });
+
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                // 执行生成自适应计划
+                var plan = await planService.GenerateAdaptivePlanAsync(student.Id, "物理");
+
+                Assert.NotNull(plan);
+                Assert.Contains("稳基破壁", plan.Title);
+                Assert.Equal(10, plan.DailyTargetQuestions); // 练习量不足，降压启动
+                Assert.Contains(plan.Tasks, t => t.Title.Contains("前置筑底补漏") && t.Category == "力学与牛顿定律");
+                Assert.Contains("闭环靶向纠偏", plan.PlanGoalSummary);
+
+                // 督促提醒应能针对性提示前置筑底
+                var (nudge, severity, urgentId) = await planService.SuperviseAndNudgeAsync(student.Id);
+                Assert.Contains("前置筑底提醒", nudge);
+            }
+        }
     }
 }

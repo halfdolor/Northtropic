@@ -509,11 +509,16 @@
                             </div>
                         }
 
-                        <div class="pa-3 rounded" style="background: rgba(139, 92, 246, 0.1); border: 1px dashed rgba(139, 92, 246, 0.3);">
+                        <div class="pa-3 rounded mb-3" style="background: rgba(139, 92, 246, 0.1); border: 1px dashed rgba(139, 92, 246, 0.3);">
                             <MudText Typo="Typo.caption" Class="font-weight-bold" Color="Color.Secondary">🚀 下一阶段智能演进导向：</MudText>
                             <MudText Typo="Typo.body2" Class="mud-text-secondary">
                                 @_childClosedLoopInsight.NextEvolutionStrategy
                             </MudText>
+                        </div>
+                        <div class="d-flex justify-end">
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Upgrade" Disabled="@_isGeneratingChildPlan" OnClick="GenerateAdaptivePlanForChildAsync" Style="font-weight: 700;">
+                                @(_isGeneratingChildPlan ? "定制演进计划中..." : "🎯 依据复盘闭环建议，为孩子自适应定制下一代提分计划")
+                            </MudButton>
                         </div>
                     </div>
                 }
@@ -1332,6 +1337,7 @@
     private ClosedLoopDiagnosisResultDto? _childClosedLoopInsight;
     private bool _isLoadingDetails = false;
     private bool _isReevaluatingClosedLoop = false;
+    private bool _isGeneratingChildPlan = false;
 
     public class SubjectMasteryDto
     {
@@ -1448,6 +1454,30 @@
         finally
         {
             _isReevaluatingClosedLoop = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task GenerateAdaptivePlanForChildAsync()
+    {
+        if (_selectedStudent == null || _currentUser == null) return;
+        _isGeneratingChildPlan = true;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            var requestorId = _currentUser.Id;
+            _childPlan = await StudyPlanService.GenerateAdaptivePlanAsync(_selectedStudent.Id, requestorUserId: requestorId);
+            _childClosedLoopInsight = await StudyPlanService.GetLatestClosedLoopInsightAsync(_selectedStudent.Id, requestorId) 
+                ?? await StudyPlanService.EvaluateClosedLoopProgressAsync(_selectedStudent.Id, requestorId);
+            Snackbar.Add($"🎉 已依据复盘闭环建议成功为【{_selectedStudent.Username}】定制全新自适应提分计划！", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"定制提分计划异常: {ex.Message}", Severity.Warning);
+        }
+        finally
+        {
+            _isGeneratingChildPlan = false;
             await InvokeAsync(StateHasChanged);
         }
     }

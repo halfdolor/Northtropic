@@ -659,7 +659,7 @@ namespace Northtropic.Services
                             {
                                 activePlan.Status = StudyPlanStatus.Completed;
                                 activePlan.CompletedDate = DateTime.Now;
-                                string taskMsg = "🏆 太棒了！你已圆满达成当前提分学习计划全部任务指标！";
+                                string taskMsg = "🏆 太棒了！你已圆满达成当前提分学习计划全部任务指标！建议返回首页进入【持续迭代闭环复盘】沉淀经验并开启下一代计划！";
                                 planFeedback = string.IsNullOrEmpty(planFeedback) ? taskMsg : $"{planFeedback} | {taskMsg}";
                             }
                             else

@@ -144,33 +144,48 @@ namespace Northtropic.Services
             string userGrade = user?.Grade ?? "初中二年级";
 
             // 2. 获取学情画像与薄弱考点
-            var masteryList = await _studentEvolutionService.GetMasteryOverviewAsync(userId, preferredSubject);
-            var spacedNodes = await _studentEvolutionService.GetPendingSpacedReviewNodesAsync(userId);
+            var masteryList = await _studentEvolutionService.GetMasteryOverviewAsync(userId, preferredSubject, requestorUserId);
+            var spacedNodes = await _studentEvolutionService.GetPendingSpacedReviewNodesAsync(userId, requestorUserId);
             var unmasteredErrors = await ctx.ErrorItems
                 .Include(e => e.Question)
                 .Where(e => e.UserId == userId && !e.IsMastered && e.Question != null)
                 .ToListAsync();
 
-            // 3. 构建全新自适应 7 天计划
-            var plan = new StudyPlan
+            // 3. 获取或评估最近持续迭代闭环复盘洞察 (Closed-Loop Evolution Diagnosis)
+            ClosedLoopDiagnosisResultDto? latestInsight = null;
+            try
             {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                Title = string.IsNullOrWhiteSpace(preferredSubject) || preferredSubject == "全部分科"
-                    ? $"🌟 {userGrade} AI 自适应 7 天提分攻坚计划"
-                    : $"🎯 {preferredSubject} 专项能力靶向突破 7 天计划",
-                Status = StudyPlanStatus.Active,
-                StartDate = DateTime.Now,
-                TargetEndDate = DateTime.Now.AddDays(7),
-                DailyTargetQuestions = 15,
-                TargetAccuracyRate = 85.0,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now,
-                Tasks = new List<StudyPlanTask>()
-            };
+                latestInsight = await GetLatestClosedLoopInsightAsync(userId, requestorUserId) 
+                    ?? await EvaluateClosedLoopProgressAsync(userId, requestorUserId);
+            }
+            catch { }
 
-            // 挑选弱项考点 (MasteryScore < 70 且已练过的优先，否则未练过的)
-            var weakCategories = masteryList
+            bool isCorrectivePlan = latestInsight != null && !latestInsight.HasImproved;
+            bool isAdvancingPlan = latestInsight != null && latestInsight.HasImproved;
+
+            // 挑选弱项考点 (如果学生在上一阶段已有攻克突破，优先避开已突破考点)
+            var overcomeCategoryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (isAdvancingPlan && latestInsight!.WeaknessOvercomeCount > 0)
+            {
+                var recent7Days = DateTime.Now.AddDays(-7);
+                var overcome = await ctx.PracticeRecords
+                    .AsNoTracking()
+                    .Where(r => r.UserId == userId && r.AnsweredAt >= recent7Days && r.Question != null)
+                    .GroupBy(r => r.Question!.Category)
+                    .Where(g => g.Count() >= 3 && ((double)g.Count(r => r.IsCorrect) / g.Count() * 100.0) >= 75.0)
+                    .Select(g => g.Key)
+                    .ToListAsync();
+                foreach (var oc in overcome)
+                {
+                    overcomeCategoryNames.Add(oc);
+                }
+            }
+
+            var weakPool = masteryList
+                .Where(m => !overcomeCategoryNames.Contains(m.Category))
+                .ToList();
+
+            var weakCategories = weakPool
                 .Where(m => m.TotalAnswered > 0 && m.MasteryScore < 70)
                 .OrderBy(m => m.MasteryScore)
                 .Take(2)
@@ -178,49 +193,109 @@ namespace Northtropic.Services
 
             if (weakCategories.Count == 0)
             {
+                weakCategories = weakPool.OrderBy(m => m.MasteryScore).Take(2).ToList();
+            }
+
+            if (weakCategories.Count == 0)
+            {
                 weakCategories = masteryList.OrderBy(m => m.MasteryScore).Take(2).ToList();
             }
 
-            // 子任务 1：核心薄弱考点精准攻坚
-            if (weakCategories.Count > 0)
+            // 4. 根据闭环反馈动态调整计划基准参数
+            int dailyTarget = 15;
+            double targetAccuracy = 85.0;
+
+            if (isCorrectivePlan)
             {
-                var primaryWeak = weakCategories[0];
-                plan.Tasks.Add(new StudyPlanTask
+                if (latestInsight!.FailureReasons.Contains(ProgressFailureReason.InsufficientVolume))
                 {
-                    Id = Guid.NewGuid(),
-                    StudyPlanId = plan.Id,
-                    Title = $"攻坚薄弱考点：【{primaryWeak.Category}】",
-                    Subject = primaryWeak.Subject,
-                    Category = primaryWeak.Category,
-                    TaskType = StudyPlanTaskType.WeaknessBreakthrough,
-                    TargetCount = 10,
-                    CompletedCount = 0,
-                    TargetAccuracy = 80.0,
-                    CreatedAt = DateTime.Now
-                });
+                    dailyTarget = 10;
+                }
+                if (latestInsight.FailureReasons.Contains(ProgressFailureReason.CognitiveOverload))
+                {
+                    targetAccuracy = 78.0;
+                }
+            }
+            else if (isAdvancingPlan)
+            {
+                dailyTarget = 18;
+                targetAccuracy = 88.0;
             }
 
-            // 子任务 2：次弱考点攻坚或高频考点强化
-            if (weakCategories.Count > 1)
+            string planTitle;
+            if (isCorrectivePlan)
             {
-                var secondaryWeak = weakCategories[1];
-                plan.Tasks.Add(new StudyPlanTask
-                {
-                    Id = Guid.NewGuid(),
-                    StudyPlanId = plan.Id,
-                    Title = $"突破攻坚考点：【{secondaryWeak.Category}】",
-                    Subject = secondaryWeak.Subject,
-                    Category = secondaryWeak.Category,
-                    TaskType = StudyPlanTaskType.WeaknessBreakthrough,
-                    TargetCount = 10,
-                    CompletedCount = 0,
-                    TargetAccuracy = 80.0,
-                    CreatedAt = DateTime.Now
-                });
+                planTitle = string.IsNullOrWhiteSpace(preferredSubject) || preferredSubject == "全部分科"
+                    ? $"🛡️ {userGrade} AI 稳基破壁 7 天学习计划（靶向纠偏重构）"
+                    : $"🛡️ {preferredSubject} 稳基破壁 7 天学习计划（靶向纠偏）";
+            }
+            else if (isAdvancingPlan)
+            {
+                planTitle = string.IsNullOrWhiteSpace(preferredSubject) || preferredSubject == "全部分科"
+                    ? $"🚀 {userGrade} AI 突破进阶 7 天提分计划（{latestInsight!.StatusBadgeTitle}）"
+                    : $"🚀 {preferredSubject} 突破进阶 7 天提分计划（{latestInsight!.StatusBadgeTitle}）";
+            }
+            else
+            {
+                planTitle = string.IsNullOrWhiteSpace(preferredSubject) || preferredSubject == "全部分科"
+                    ? $"🌟 {userGrade} AI 自适应 7 天提分攻坚计划"
+                    : $"🎯 {preferredSubject} 专项能力靶向突破 7 天计划";
             }
 
-            // 子任务 3：艾宾浩斯抗遗忘记忆唤醒
-            if (spacedNodes.Count > 0)
+            var plan = new StudyPlan
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Title = planTitle,
+                Status = StudyPlanStatus.Active,
+                StartDate = DateTime.Now,
+                TargetEndDate = DateTime.Now.AddDays(7),
+                DailyTargetQuestions = dailyTarget,
+                TargetAccuracyRate = targetAccuracy,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now,
+                Tasks = new List<StudyPlanTask>()
+            };
+
+            // 5. 构筑子任务序列（考虑前置断层、抗遗忘预警、薄弱攻坚与综合冲刺）
+            
+            // 如果没进步是因为前置断层 (PrerequisiteKnowledgeDeficit)，优先加入前置筑底任务！
+            if (isCorrectivePlan && latestInsight!.FailureReasons.Contains(ProgressFailureReason.PrerequisiteKnowledgeDeficit))
+            {
+                PrerequisiteTraceWarningDto? prereqWarning = null;
+                string? weakSubForPrereq = null;
+                foreach (var wc in weakCategories)
+                {
+                    var warnings = await _studentEvolutionService.TraceWeakPrerequisitesAsync(userId, wc.Subject, wc.Category, requestorUserId);
+                    if (warnings.Count > 0)
+                    {
+                        prereqWarning = warnings[0];
+                        weakSubForPrereq = wc.Subject;
+                        break;
+                    }
+                }
+
+                if (prereqWarning != null && !string.IsNullOrWhiteSpace(prereqWarning.PrerequisiteCategory))
+                {
+                    plan.Tasks.Add(new StudyPlanTask
+                    {
+                        Id = Guid.NewGuid(),
+                        StudyPlanId = plan.Id,
+                        Title = $"前置筑底补漏：【{prereqWarning.PrerequisiteCategory}】",
+                        Subject = weakSubForPrereq ?? (preferredSubject ?? "数学"),
+                        Category = prereqWarning.PrerequisiteCategory,
+                        TaskType = StudyPlanTaskType.WeaknessBreakthrough,
+                        TargetCount = 6,
+                        CompletedCount = 0,
+                        TargetAccuracy = 80.0,
+                        CreatedAt = DateTime.Now
+                    });
+                }
+            }
+
+            // 如果没进步是因为忽视艾宾浩斯抗遗忘 (NeglectedSpacedRepetition)，优先加入抗遗忘任务！
+            bool spacedAdded = false;
+            if (isCorrectivePlan && latestInsight!.FailureReasons.Contains(ProgressFailureReason.NeglectedSpacedRepetition) && spacedNodes.Count > 0)
             {
                 var urgentSpaced = spacedNodes.First();
                 plan.Tasks.Add(new StudyPlanTask
@@ -236,35 +311,98 @@ namespace Northtropic.Services
                     TargetAccuracy = 85.0,
                     CreatedAt = DateTime.Now
                 });
+                spacedAdded = true;
             }
-            else
+
+            // 核心薄弱考点精准攻坚
+            if (weakCategories.Count > 0)
             {
-                // 若无紧急遗忘节点，增加错题净化任务
-                var errorGroup = unmasteredErrors
-                    .GroupBy(e => e.Question!.Category)
-                    .OrderByDescending(g => g.Count())
-                    .FirstOrDefault();
-
-                string errSubject = errorGroup?.FirstOrDefault()?.Question?.Subject ?? (weakCategories.FirstOrDefault()?.Subject ?? "数学");
-                string errCategory = errorGroup?.Key ?? (weakCategories.FirstOrDefault()?.Category ?? "基础综合");
-
+                var primaryWeak = weakCategories[0];
+                int taskCount = isCorrectivePlan && latestInsight!.FailureReasons.Contains(ProgressFailureReason.InsufficientVolume) ? 8 : (isAdvancingPlan ? 12 : 10);
                 plan.Tasks.Add(new StudyPlanTask
                 {
                     Id = Guid.NewGuid(),
                     StudyPlanId = plan.Id,
-                    Title = $"错题变式重练净化：【{errCategory}】",
-                    Subject = errSubject,
-                    Category = errCategory,
-                    TaskType = StudyPlanTaskType.ErrorPurification,
-                    TargetCount = 8,
+                    Title = $"攻坚薄弱考点：【{primaryWeak.Category}】",
+                    Subject = primaryWeak.Subject,
+                    Category = primaryWeak.Category,
+                    TaskType = StudyPlanTaskType.WeaknessBreakthrough,
+                    TargetCount = taskCount,
                     CompletedCount = 0,
-                    TargetAccuracy = 85.0,
+                    TargetAccuracy = isCorrectivePlan ? targetAccuracy : 80.0,
                     CreatedAt = DateTime.Now
                 });
             }
 
-            // 子任务 4：全真综合实战演练
+            // 次弱考点攻坚
+            if (weakCategories.Count > 1 && plan.Tasks.Count < 3)
+            {
+                var secondaryWeak = weakCategories[1];
+                int taskCount = isCorrectivePlan && latestInsight!.FailureReasons.Contains(ProgressFailureReason.InsufficientVolume) ? 8 : (isAdvancingPlan ? 12 : 10);
+                plan.Tasks.Add(new StudyPlanTask
+                {
+                    Id = Guid.NewGuid(),
+                    StudyPlanId = plan.Id,
+                    Title = $"突破攻坚考点：【{secondaryWeak.Category}】",
+                    Subject = secondaryWeak.Subject,
+                    Category = secondaryWeak.Category,
+                    TaskType = StudyPlanTaskType.WeaknessBreakthrough,
+                    TargetCount = taskCount,
+                    CompletedCount = 0,
+                    TargetAccuracy = isCorrectivePlan ? targetAccuracy : 80.0,
+                    CreatedAt = DateTime.Now
+                });
+            }
+
+            // 艾宾浩斯抗遗忘记忆唤醒（若之前尚未添加）
+            if (!spacedAdded)
+            {
+                if (spacedNodes.Count > 0)
+                {
+                    var urgentSpaced = spacedNodes.First();
+                    plan.Tasks.Add(new StudyPlanTask
+                    {
+                        Id = Guid.NewGuid(),
+                        StudyPlanId = plan.Id,
+                        Title = $"艾宾浩斯抗遗忘唤醒：【{urgentSpaced.Category}】",
+                        Subject = urgentSpaced.Subject,
+                        Category = urgentSpaced.Category,
+                        TaskType = StudyPlanTaskType.SpacedRepetition,
+                        TargetCount = 8,
+                        CompletedCount = 0,
+                        TargetAccuracy = 85.0,
+                        CreatedAt = DateTime.Now
+                    });
+                }
+                else
+                {
+                    var errorGroup = unmasteredErrors
+                        .GroupBy(e => e.Question!.Category)
+                        .OrderByDescending(g => g.Count())
+                        .FirstOrDefault();
+
+                    string errSubject = errorGroup?.FirstOrDefault()?.Question?.Subject ?? (weakCategories.FirstOrDefault()?.Subject ?? "数学");
+                    string errCategory = errorGroup?.Key ?? (weakCategories.FirstOrDefault()?.Category ?? "基础综合");
+
+                    plan.Tasks.Add(new StudyPlanTask
+                    {
+                        Id = Guid.NewGuid(),
+                        StudyPlanId = plan.Id,
+                        Title = $"错题变式重练净化：【{errCategory}】",
+                        Subject = errSubject,
+                        Category = errCategory,
+                        TaskType = StudyPlanTaskType.ErrorPurification,
+                        TargetCount = 8,
+                        CompletedCount = 0,
+                        TargetAccuracy = 85.0,
+                        CreatedAt = DateTime.Now
+                    });
+                }
+            }
+
+            // 全真综合实战演练
             var mainSub = preferredSubject ?? (weakCategories.FirstOrDefault()?.Subject ?? "数学");
+            int sprintCount = isAdvancingPlan ? 15 : (isCorrectivePlan ? 10 : 12);
             plan.Tasks.Add(new StudyPlanTask
             {
                 Id = Guid.NewGuid(),
@@ -273,14 +411,29 @@ namespace Northtropic.Services
                 Subject = mainSub,
                 Category = "全部分类",
                 TaskType = StudyPlanTaskType.ComprehensiveSprint,
-                TargetCount = 12,
+                TargetCount = sprintCount,
                 CompletedCount = 0,
-                TargetAccuracy = 85.0,
+                TargetAccuracy = isAdvancingPlan ? 88.0 : targetAccuracy,
                 CreatedAt = DateTime.Now
             });
 
-            plan.PlanGoalSummary = $"本周期聚焦攻坚 {string.Join("与", weakCategories.Select(w => $"【{w.Category}】"))}，强化抗遗忘复习，目标综合正确率达 {plan.TargetAccuracyRate:F0}%！";
-            plan.LatestSupervisionMessage = $"🤖 小北助手已为你生成专属提分计划，涵盖 {plan.Tasks.Count} 项重点突破任务。加油冲刺，稳步达成目标！";
+            // 6. 拟定个性化闭环目标综述与主动督促文案
+            if (isCorrectivePlan)
+            {
+                plan.PlanGoalSummary = $"【闭环靶向纠偏】针对近期{string.Join("、", latestInsight!.FailureReasons.Select(r => r switch { ProgressFailureReason.InsufficientVolume => "做题量不足", ProgressFailureReason.NeglectedSpacedRepetition => "抗遗忘衰减", ProgressFailureReason.PrerequisiteKnowledgeDeficit => "前置知识卡点", ProgressFailureReason.CarelessnessAndSpeed => "粗心急躁", ProgressFailureReason.CognitiveOverload => "认知负荷过重", _ => "状态瓶颈" }))}，针对性优化题量难度梯度，筑牢前置地基！";
+                plan.LatestSupervisionMessage = $"🤖 小北助手已结合闭环复盘为你纠偏重构计划：卸下心理包袱，从稳健筑底小步起跑，稳稳重回上升通道！";
+            }
+            else if (isAdvancingPlan)
+            {
+                plan.PlanGoalSummary = $"【闭环经验进阶】吸收本周期在考点攻坚与错题净化上的成功经验，乘胜追击，向更高综合难度与解题熟练度发起冲刺，冲击满分实力！";
+                plan.LatestSupervisionMessage = $"🤖 恭喜你在上一周期取得【{latestInsight!.StatusBadgeTitle}】！小北助手已为你完成计划自适应升阶，继续保持优势突破！";
+            }
+            else
+            {
+                plan.PlanGoalSummary = $"本周期聚焦攻坚 {string.Join("与", weakCategories.Select(w => $"【{w.Category}】"))}，强化抗遗忘复习，目标综合正确率达 {plan.TargetAccuracyRate:F0}%！";
+                plan.LatestSupervisionMessage = $"🤖 小北助手已为你生成专属提分计划，涵盖 {plan.Tasks.Count} 项重点突破任务。加油冲刺，稳步达成目标！";
+            }
+
             plan.LastSupervisedAt = DateTime.Now;
 
             ctx.StudyPlans.Add(plan);
@@ -407,13 +560,33 @@ namespace Northtropic.Services
             string message;
             string severity;
 
-            // 遗忘衰退优先提醒
+            // 检查最近闭环洞察中是否有待纠偏或正向反馈
+            var latestInsight = await ctx.EvolutionClosedLoopInsights
+                .AsNoTracking()
+                .Where(e => e.UserId == userId)
+                .OrderByDescending(e => e.AnalyzedAt)
+                .FirstOrDefaultAsync();
+
+            // 1. 前置筑底与遗忘衰退优先提醒
+            var prereqTask = unfinishedTasks.FirstOrDefault(t => t.Title.StartsWith("前置筑底补漏"));
             var spacedTask = unfinishedTasks.FirstOrDefault(t => t.TaskType == StudyPlanTaskType.SpacedRepetition);
-            if (spacedTask != null)
+
+            if (prereqTask != null)
+            {
+                message = $"💡 【前置筑底提醒】小北助手已为你定位前置卡点，建议优先攻坚【{prereqTask.Title}】，筑牢地基后再攻难关！";
+                severity = "Info";
+                urgentTask = prereqTask;
+            }
+            else if (spacedTask != null)
             {
                 message = $"⚠️ 【抗遗忘预警】考点【{spacedTask.Category}】记忆处于临界衰减期，建议今天优先完成 {spacedTask.TargetCount - spacedTask.CompletedCount} 道复习唤醒题！";
                 severity = "Warning";
                 urgentTask = spacedTask;
+            }
+            else if (latestInsight != null && !latestInsight.HasImproved && !string.IsNullOrWhiteSpace(latestInsight.FailureReasonsCsv) && latestInsight.FailureReasonsCsv.Contains(((int)ProgressFailureReason.CarelessnessAndSpeed).ToString()) && daysPassed <= 2)
+            {
+                message = $"🧘 【审题专注提醒】复盘检测到此前解题节奏偏急躁。做题时建议先读完题干停留 8 秒以上，开启草稿纸演算后再选！";
+                severity = "Warning";
             }
             else if (daysPassed >= 3 && progress < 30.0)
             {
