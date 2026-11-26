@@ -353,6 +353,42 @@
                                 </div>
                             </MudAlert>
                         }
+
+                        @if (_diagnosisReport.RootDeficiencies != null && _diagnosisReport.RootDeficiencies.Count > 0)
+                        {
+                            <div class="pa-4 mt-3 rounded" style="background: rgba(139, 92, 246, 0.08); border-left: 4px solid #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.25);">
+                                <div class="d-flex align-center gap-2 mb-2">
+                                    <MudIcon Icon="@Icons.Material.Filled.AccountTree" Color="Color.Secondary" />
+                                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold" Color="Color.Secondary">
+                                        🌲 深度多跳知识图谱根因诊断（认知障碍底层病灶）
+                                    </MudText>
+                                </div>
+                                @foreach (var root in _diagnosisReport.RootDeficiencies)
+                                {
+                                    <div class="mb-3 pa-3 rounded" style="background: rgba(255, 255, 255, 0.04);">
+                                        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+                                            <MudText Typo="Typo.body2" Class="font-weight-bold">
+                                                当前攻坚：【@root.TargetSubject · @root.TargetCategory】 ➔ 底层根因病灶：【@root.RootSubject · @root.RootCategory】 (跨越 @root.Depth 阶知识断层，当前掌握度 @root.RootAccuracy.ToString("F1")%)
+                                            </MudText>
+                                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Handyman"
+                                                       OnClick="async () => await QuickAssignTargetedPractice(root.RootCategory, root.RootSubject)">
+                                                一键为孩子布置根基筑底作业【@root.RootCategory】
+                                            </MudButton>
+                                        </div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+                                            @root.StrategicAdvice
+                                        </MudText>
+                                        <div class="d-flex align-center gap-1 flex-wrap">
+                                            <span class="text-caption font-weight-bold" style="color: #8b5cf6;">🗺️ 循序渐进认知爬坡路径：</span>
+                                            @foreach (var step in root.LearningPathRoadmap)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined">@step</MudChip>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
                     }
                     else if (_selectedStudent.TotalAnswered == 0)
                     {
@@ -401,10 +437,13 @@
                                     </MudText>
                                 </div>
                             </div>
-                            <div>
+                            <div class="d-flex align-center gap-2 flex-wrap">
                                 <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Filled" Icon="@Icons.Material.Filled.NotificationsActive">
                                     AI 助手已督促 @_childPlan.SupervisionNudgeCount 次
                                 </MudChip>
+                                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Favorite" OnClick="OpenParentPlanNudgeDialog">
+                                    💌 发送督促与鼓励寄语
+                                </MudButton>
                             </div>
                         </div>
 
@@ -431,8 +470,24 @@
                             {
                                 <MudItem xs="12" sm="6" md="3">
                                     <div class="pa-3 glass-card" style="background: var(--sub-card-bg); border-left: 3px solid @(task.IsCompleted ? "#10b981" : "#3b82f6");">
-                                        <div class="d-flex justify-space-between align-center mb-1">
-                                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">@task.Subject</MudChip>
+                                        <div class="d-flex justify-space-between align-center mb-1 flex-wrap gap-1">
+                                            <div class="d-flex align-center gap-1">
+                                                <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">@task.Subject</MudChip>
+                                                @if (task.Title.StartsWith("深层病灶根基筑底") || task.Title.StartsWith("前置筑底补漏"))
+                                                {
+                                                    <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Filled">前置筑底</MudChip>
+                                                }
+                                                else if (task.Title.StartsWith("概念盲区深度拆解"))
+                                                {
+                                                    <MudChip T="string" Color="Color.Tertiary" Size="Size.Small" Variant="Variant.Filled">概念透析</MudChip>
+                                                }
+                                                else
+                                                {
+                                                    <MudChip T="string" Color="@(task.TaskType == StudyPlanTaskType.SpacedRepetition ? Color.Warning : (task.TaskType == StudyPlanTaskType.ErrorPurification ? Color.Error : Color.Info))" Size="Size.Small" Variant="Variant.Filled">
+                                                        @(task.TaskType == StudyPlanTaskType.SpacedRepetition ? "防遗忘" : (task.TaskType == StudyPlanTaskType.ErrorPurification ? "错题净化" : (task.TaskType == StudyPlanTaskType.ComprehensiveSprint ? "综合冲刺" : "弱项攻坚")))
+                                                    </MudChip>
+                                                }
+                                            </div>
                                             <span style="font-size: 0.75rem; font-weight: 700; color: @(task.IsCompleted ? "#10b981" : "#3b82f6");">
                                                 @(task.IsCompleted ? "✅ 已达标" : "进行中")
                                             </span>
@@ -450,6 +505,19 @@
                         </MudGrid>
                     </div>
                 }
+                else if (_selectedStudent != null)
+                {
+                    <div class="glass-card pa-5 mb-6 text-center" style="border: 1px dashed rgba(59, 130, 246, 0.3); border-radius: 12px; background: rgba(15, 23, 42, 0.3);">
+                        <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Color="Color.Primary" Size="Size.Large" Class="mb-2" />
+                        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">孩子当前暂无激活中的自适应学习计划</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1 mb-3">
+                            您可以一键为【@_selectedStudent.Username】自适应生成专属 7 天提分演进计划，精准攻坚薄弱考点并开启全程 AI 助学督促。
+                        </MudText>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Upgrade" Disabled="@_isGeneratingChildPlan" OnClick="GenerateAdaptivePlanForChildAsync" Style="font-weight: 700;">
+                            @(_isGeneratingChildPlan ? "定制演进中..." : "🎯 一键为孩子定制专属提分计划")
+                        </MudButton>
+                    </div>
+                }
 
                 <!-- 子女持续迭代闭环复盘：孩子进步了吗？没进步原因是什么？有进步积累了什么经验？ -->
                 @if (_childClosedLoopInsight != null)
@@ -459,13 +527,19 @@
                             <div class="d-flex align-center gap-2">
                                 <MudIcon Icon="@Icons.Material.Filled.Insights" Color="Color.Success" Size="Size.Large" />
                                 <div>
-                                    <div class="d-flex align-center gap-2">
+                                    <div class="d-flex align-center gap-2 flex-wrap">
                                         <MudText Typo="Typo.h6" Class="font-weight-bold">
                                             持续迭代闭环复盘：孩子进步了吗？
                                         </MudText>
                                         <MudChip T="string" Color="@(_childClosedLoopInsight.HasImproved ? Color.Success : (_childClosedLoopInsight.EvaluationStatus == ProgressEvaluationStatus.Stagnant ? Color.Warning : Color.Error))" Size="Size.Small" Variant="Variant.Filled" Style="font-weight: 800;">
                                             @_childClosedLoopInsight.StatusBadgeTitle
                                         </MudChip>
+                                        @if (!string.IsNullOrWhiteSpace(_childClosedLoopInsight.DominantPaceStyle))
+                                        {
+                                            <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Speed">
+                                                作答心流: @_childClosedLoopInsight.DominantPaceStyle
+                                            </MudChip>
+                                        }
                                     </div>
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
                                         客观多维数据追踪 · 周度正确率变动: @(_childClosedLoopInsight.AccuracyDelta >= 0 ? "+" : "")@_childClosedLoopInsight.AccuracyDelta% ｜ 解题提速: @(_childClosedLoopInsight.SpeedDeltaSeconds >= 0 ? "+" : "")@_childClosedLoopInsight.SpeedDeltaSeconds 秒 ｜ 攻克弱项: @_childClosedLoopInsight.WeaknessOvercomeCount 个 ｜ 错题净化: @_childClosedLoopInsight.PurifiedErrorsCount 道
@@ -493,6 +567,65 @@
                                         @_childClosedLoopInsight.CorrectivePrescription
                                     </MudText>
                                 </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3 pt-2" style="border-top: 1px dashed rgba(239, 68, 68, 0.3);">
+                                    <span class="text-caption font-weight-bold d-flex align-center" style="color: #ef4444;">🎯 一键智能纠偏靶向行动：</span>
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.ExecutionProcrastination))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Warning" Size="Size.Small" StartIcon="@Icons.Material.Filled.Bolt"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.ExecutionProcrastination)">
+                                            🌱 一键布置 5 题微步破冰作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.ConceptBlindSpotDeficit))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.Lightbulb"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.ConceptBlindSpotDeficit)">
+                                            💡 一键布置概念理解强化作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.PrerequisiteKnowledgeDeficit))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Link"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.PrerequisiteKnowledgeDeficit)">
+                                            🔗 一键布置先修前置筑底作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.DifficultyMismatchPlateau))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Info" Size="Size.Small" StartIcon="@Icons.Material.Filled.AutoGraph"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.DifficultyMismatchPlateau)">
+                                            ⚖️ 一键调优梯度布置基础筑底作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.NeglectedSpacedRepetition))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Tertiary" Size="Size.Small" StartIcon="@Icons.Material.Filled.HourglassTop"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.NeglectedSpacedRepetition)">
+                                            ⏳ 一键布置抗遗忘唤醒作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.CarelessnessAndSpeed))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Dark" Size="Size.Small" StartIcon="@Icons.Material.Filled.BorderColor"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.CarelessnessAndSpeed)">
+                                            📝 一键布置审题草稿精练作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.CognitiveOverload))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Spa"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.CognitiveOverload)">
+                                            🌱 一键布置降载舒缓作业
+                                        </MudButton>
+                                    }
+                                    @if (_childClosedLoopInsight.FailureReasons.Contains(ProgressFailureReason.InsufficientVolume))
+                                    {
+                                        <MudButton Variant="Variant.Filled" Color="Color.Warning" Size="Size.Small" StartIcon="@Icons.Material.Filled.FitnessCenter"
+                                                   OnClick="() => QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason.InsufficientVolume)">
+                                            🔥 一键布置 10 题常规巩固作业
+                                        </MudButton>
+                                    }
+                                </div>
                             </div>
                         }
 
@@ -506,6 +639,13 @@
                                 <MudText Typo="Typo.body2" Style="line-height: 1.6; white-space: pre-line;" Class="mt-1">
                                     @_childClosedLoopInsight.SuccessExperienceSummary
                                 </MudText>
+                                <div class="d-flex flex-wrap align-center justify-space-between gap-2 mt-3 pt-2" style="border-top: 1px dashed rgba(16, 185, 129, 0.3);">
+                                    <span class="text-caption font-weight-bold" style="color: #10b981;">🎉 提分成果显著，给孩子一份专属仪式感激励：</span>
+                                    <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Small" StartIcon="@Icons.Material.Filled.MilitaryTech"
+                                               OnClick="OpenPraiseForProgress" Style="font-weight: 700;">
+                                        🎖️ 发送专属提分表扬寄语与爱心金币奖励
+                                    </MudButton>
+                                </div>
                             </div>
                         }
 
@@ -515,6 +655,28 @@
                                 @_childClosedLoopInsight.NextEvolutionStrategy
                             </MudText>
                         </div>
+
+                        <!-- 历次演进复盘里程碑时光轴 (纵向进步轨迹分析) -->
+                        @if (_childClosedLoopHistory != null && _childClosedLoopHistory.Count > 0)
+                        {
+                            <div class="mt-3 mb-3 pa-3 rounded" style="background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(16, 185, 129, 0.25);">
+                                <div class="d-flex align-center justify-space-between mb-2 flex-wrap gap-2">
+                                    <span class="text-caption font-weight-bold" style="color: #34d399;">⏳ 历次演进复盘里程碑时光轴 (近 @_childClosedLoopHistory.Count 期)</span>
+                                    <span class="text-caption mud-text-secondary">见证孩子的阶段性跃迁与成长轨迹</span>
+                                </div>
+                                <div class="d-flex align-center gap-2 flex-wrap">
+                                    @foreach (var hist in _childClosedLoopHistory)
+                                    {
+                                        <MudTooltip Text="@($"复盘时间: {hist.AnalyzedAt:yyyy-MM-dd HH:mm}\n周度正确率变动: {(hist.AccuracyDelta >= 0 ? "+" : "")}{hist.AccuracyDelta}%\n提速幅度: {hist.SpeedDeltaSeconds}秒\n攻坚考点数: {hist.WeaknessOvercomeCount}个\n已净化错题: {hist.PurifiedErrorsCount}道")">
+                                            <MudChip T="string" Size="Size.Small" Color="@(hist.HasImproved ? Color.Success : (hist.EvaluationStatus == ProgressEvaluationStatus.Stagnant ? Color.Warning : Color.Error))" Variant="Variant.Outlined">
+                                                @hist.StatusBadgeTitle (@hist.AnalyzedAt.ToString("MM-dd"))
+                                            </MudChip>
+                                        </MudTooltip>
+                                    }
+                                </div>
+                            </div>
+                        }
+
                         <div class="d-flex justify-end">
                             <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Upgrade" Disabled="@_isGeneratingChildPlan" OnClick="GenerateAdaptivePlanForChildAsync" Style="font-weight: 700;">
                                 @(_isGeneratingChildPlan ? "定制演进计划中..." : "🎯 依据复盘闭环建议，为孩子自适应定制下一代提分计划")
@@ -1147,6 +1309,26 @@
                     </div>
                 </div>
 
+                @if (_childClosedLoopInsight != null)
+                {
+                    <div style="border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 6px; padding: 14px; margin-bottom: 20px;">
+                        <div style="font-weight: 700; font-size: 0.95rem; color: #166534; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap-2;">
+                            <span>📈 持续迭代闭环复盘：@_childClosedLoopInsight.StatusBadgeTitle</span>
+                            <span style="font-size: 0.8rem; color: #475569;">周度正确率变动: @(_childClosedLoopInsight.AccuracyDelta >= 0 ? "+" : "")@_childClosedLoopInsight.AccuracyDelta% ｜ 攻坚考点: @_childClosedLoopInsight.WeaknessOvercomeCount 个 ｜ 净化错题: @_childClosedLoopInsight.PurifiedErrorsCount 道</span>
+                        </div>
+                        <div style="font-size: 0.88rem; line-height: 1.5; color: #1e293b; margin-top: 6px;">
+                            @if (_childClosedLoopInsight.HasImproved)
+                            {
+                                <div><strong>提分策略与成长经验：</strong>@_childClosedLoopInsight.SuccessExperienceSummary</div>
+                            }
+                            else
+                            {
+                                <div><strong>深层归因与突破建议：</strong>@_childClosedLoopInsight.CorrectivePrescription</div>
+                            }
+                        </div>
+                    </div>
+                }
+
                 <!-- 各学科掌握度明细表格 -->
                 <div style="margin-bottom: 20px;">
                     <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a; margin-bottom: 8px;">
@@ -1285,10 +1467,64 @@
     </DialogActions>
 </MudDialog>
 
+<!-- 家长/教师督促关怀寄语弹窗 -->
+<MudDialog @bind-Visible="_showPlanNudgeDialog" Options="@(new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true })">
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Favorite" Color="Color.Secondary" />
+            <MudText Typo="Typo.h6" Class="font-weight-bold">向学员学习计划发送督促寄语</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="d-flex flex-column gap-3 pt-2">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                寄语将直接同步至学员【@(_selectedStudent?.Username)】的主面板提分演进计划顶部，并在助学提醒中高亮呈现。
+            </MudText>
+            <MudTextField T="string" @bind-Value="_inputPlanNudgeMessage" Label="督促或鼓励内容" Lines="3" Variant="Variant.Outlined" Placeholder="如: 孩子，今天的物理浮力突破任务很重要，认真推导公式，爸爸妈妈为你加油！" />
+            <div class="d-flex align-center gap-2 flex-wrap">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">快捷灵感：</MudText>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Style="cursor: pointer;" OnClick='() => _inputPlanNudgeMessage = "今天表现很棒，按计划做完今天的攻坚任务，继续保持！"'>🎯 攻坚督促</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Style="cursor: pointer;" OnClick='() => _inputPlanNudgeMessage = "别灰心，一步一个脚印，错题就是进步的阶梯，爸爸妈妈为你点赞！"'>🌱 暖心陪伴</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Style="cursor: pointer;" OnClick='() => _inputPlanNudgeMessage = "完成本周计划后带你去科技馆！加油冲刺！"'>🎁 愿望激励</MudChip>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _showPlanNudgeDialog = false">取消</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="SubmitParentPlanNudgeAsync" Style="font-weight: 700;">发送寄语</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private User? _currentUser;
     private List<User> _boundStudents = new();
     private User? _selectedStudent;
+
+    private bool _showPlanNudgeDialog = false;
+    private string _inputPlanNudgeMessage = string.Empty;
+
+    private void OpenParentPlanNudgeDialog()
+    {
+        _inputPlanNudgeMessage = string.Empty;
+        _showPlanNudgeDialog = true;
+    }
+
+    private async Task SubmitParentPlanNudgeAsync()
+    {
+        if (_currentUser == null || _selectedStudent == null) return;
+        var (success, msg) = await StudyPlanService.SendParentSupervisionNudgeAsync(_currentUser.Id, _selectedStudent.Id, _inputPlanNudgeMessage);
+        if (success)
+        {
+            _showPlanNudgeDialog = false;
+            Snackbar.Add(msg, Severity.Success);
+            _childPlan = await StudyPlanService.GetActivePlanAsync(_selectedStudent.Id, _currentUser.Id);
+            await InvokeAsync(StateHasChanged);
+        }
+        else
+        {
+            Snackbar.Add(msg, Severity.Warning);
+        }
+    }
 
     private bool _showEncouragementDialog = false;
     private string _inputEncouragementNote = string.Empty;
@@ -1335,6 +1571,7 @@
     private Dictionary<string, int> _errorReasonBreakdown = new();
     private StudyPlan? _childPlan;
     private ClosedLoopDiagnosisResultDto? _childClosedLoopInsight;
+    private List<ClosedLoopDiagnosisResultDto> _childClosedLoopHistory = new();
     private bool _isLoadingDetails = false;
     private bool _isReevaluatingClosedLoop = false;
     private bool _isGeneratingChildPlan = false;
@@ -1425,6 +1662,7 @@
             // 自适应学习计划与持续迭代闭环复盘加载
             _childPlan = await StudyPlanService.EnsureActivePlanAsync(studentId, requestorUserId: requestorId);
             _childClosedLoopInsight = await StudyPlanService.GetLatestClosedLoopInsightAsync(studentId, requestorId) ?? await StudyPlanService.EvaluateClosedLoopProgressAsync(studentId, requestorId);
+            _childClosedLoopHistory = await StudyPlanService.GetClosedLoopHistoryAsync(studentId, 5, requestorId);
         }
         catch (Exception ex)
         {
@@ -1444,6 +1682,7 @@
             _isReevaluatingClosedLoop = true;
             var requestorId = _currentUser?.Id;
             _childClosedLoopInsight = await StudyPlanService.EvaluateClosedLoopProgressAsync(_selectedStudent.Id, requestorId);
+            _childClosedLoopHistory = await StudyPlanService.GetClosedLoopHistoryAsync(_selectedStudent.Id, 5, requestorId);
             _childPlan = await StudyPlanService.EnsureActivePlanAsync(_selectedStudent.Id, requestorUserId: requestorId);
             Snackbar.Add("✅ 学情闭环复盘已重新评估更新！", Severity.Success);
         }
@@ -1469,6 +1708,7 @@
             _childPlan = await StudyPlanService.GenerateAdaptivePlanAsync(_selectedStudent.Id, requestorUserId: requestorId);
             _childClosedLoopInsight = await StudyPlanService.GetLatestClosedLoopInsightAsync(_selectedStudent.Id, requestorId) 
                 ?? await StudyPlanService.EvaluateClosedLoopProgressAsync(_selectedStudent.Id, requestorId);
+            _childClosedLoopHistory = await StudyPlanService.GetClosedLoopHistoryAsync(_selectedStudent.Id, 5, requestorId);
             Snackbar.Add($"🎉 已依据复盘闭环建议成功为【{_selectedStudent.Username}】定制全新自适应提分计划！", Severity.Success);
         }
         catch (Exception ex)
@@ -1504,6 +1744,148 @@
     private async Task QuickAssignTargetedForError(ErrorItem error)
     {
         await QuickAssignTargetedPractice(error.Question?.Category ?? "综合", error.Question?.Subject);
+    }
+
+    private async Task QuickAssignCorrectiveAssignmentAsync(ProgressFailureReason reason)
+    {
+        if (_currentUser == null || _selectedStudent == null) return;
+
+        string targetSubject = _selectedStudent.Grade?.Contains("初中") == true ? "初中物理" : "高中物理";
+        string targetCategory = "全部分类";
+
+        if (reason == ProgressFailureReason.PrerequisiteKnowledgeDeficit)
+        {
+            if (_diagnosisReport?.RootDeficiencies?.Count > 0)
+            {
+                var root = _diagnosisReport.RootDeficiencies.First();
+                targetSubject = root.RootSubject;
+                targetCategory = root.RootCategory;
+            }
+            else if (_diagnosisReport?.PrerequisiteWarnings?.Count > 0)
+            {
+                var warn = _diagnosisReport.PrerequisiteWarnings.First();
+                targetSubject = warn.PrerequisiteSubject;
+                targetCategory = warn.PrerequisiteCategory;
+            }
+        }
+        else if (_diagnosisReport?.TopWeakCategories?.Count > 0)
+        {
+            var rawCat = _diagnosisReport.TopWeakCategories.First();
+            if (rawCat.Contains('-'))
+            {
+                var dashIndex = rawCat.IndexOf('-');
+                targetSubject = rawCat.Substring(0, dashIndex);
+                targetCategory = rawCat.Substring(dashIndex + 1);
+            }
+            else
+            {
+                targetCategory = rawCat;
+            }
+        }
+        else if (_childPlan?.Tasks != null)
+        {
+            var incompleteTask = _childPlan.Tasks.FirstOrDefault(t => !t.IsCompleted);
+            if (incompleteTask != null)
+            {
+                targetSubject = incompleteTask.Subject;
+                targetCategory = incompleteTask.Category;
+            }
+        }
+
+        string title;
+        int count;
+        int difficulty;
+        string note;
+
+        switch (reason)
+        {
+            case ProgressFailureReason.ExecutionProcrastination:
+                title = $"{targetSubject} · 5题微步破冰热身作业";
+                count = 5;
+                difficulty = 2;
+                note = "🌱 学习最难的是迈出第一步！爸爸妈妈为你准备了这套轻量热身练习，做完5道题即可收获连胜奖励与满满成就感！";
+                break;
+            case ProgressFailureReason.ConceptBlindSpotDeficit:
+                title = $"{targetSubject} · 核心概念透析攻坚作业";
+                count = 6;
+                difficulty = 2;
+                note = "💡 彻底攻克概念盲区！结合苏格拉底式AI引导，把核心定义与易混逻辑想清楚、辨明白！";
+                break;
+            case ProgressFailureReason.PrerequisiteKnowledgeDeficit:
+                title = $"{targetSubject} · 【{targetCategory}】先修前置筑底补漏作业";
+                count = 6;
+                difficulty = 1;
+                note = "🔗 基础不牢，地动山摇！我们退一步先把前置根基打扎实，后续高难题便能迎刃而解！";
+                break;
+            case ProgressFailureReason.DifficultyMismatchPlateau:
+                title = $"{targetSubject} · 梯度过渡平稳筑基作业";
+                count = 6;
+                difficulty = 2;
+                note = "⚖️ 科学调优难度梯度，循序渐进搭建解题脚手架，稳扎稳打突破当前分数瓶颈！";
+                break;
+            case ProgressFailureReason.NeglectedSpacedRepetition:
+                title = $"{targetSubject} · 艾宾浩斯抗遗忘记忆唤醒作业";
+                count = 6;
+                difficulty = 2;
+                note = "⏳ 记忆正处于临界衰退期！通过靶向复练激活大脑神经元联结，把短期记忆彻底锁入长期记忆库！";
+                break;
+            case ProgressFailureReason.CarelessnessAndSpeed:
+                title = $"{targetSubject} · 审题草稿演算精细化作业";
+                count = 5;
+                difficulty = 2;
+                note = "📝 慢即是快！审题时圈出关键词，下笔前在草稿区演算推导，消除急躁毛糙失误！";
+                break;
+            case ProgressFailureReason.CognitiveOverload:
+                title = $"{targetSubject} · 降载平缓舒缓练习作业";
+                count = 5;
+                difficulty = 1;
+                note = "🌱 适度卸载思维负荷，从小步子、低难度题目找回解题信心与手感！";
+                break;
+            case ProgressFailureReason.InsufficientVolume:
+                title = $"{targetSubject} · 10题常规达标自律巩固作业";
+                count = 10;
+                difficulty = 2;
+                note = "🔥 勤学如春起之苗，不见其增，日有所长！每天完成10题打卡，稳步夯实基础！";
+                break;
+            default:
+                title = $"{targetSubject} · 规律自律温故突破作业";
+                count = 5;
+                difficulty = 2;
+                note = "🎯 稳扎稳打，每天前进一步就是成长！加油，相信你一定能战胜困难！";
+                break;
+        }
+
+        try
+        {
+            var assignment = await PracticeService.CreateHomeworkAssignmentAsync(
+                creatorUserId: _currentUser.Id,
+                studentUserId: _selectedStudent.Id,
+                title: title,
+                subject: targetSubject,
+                category: targetCategory,
+                questionCount: count,
+                difficulty: difficulty,
+                deadline: DateTime.Now.AddDays(3),
+                note: note
+            );
+
+            Snackbar.Add($"📋 已依据闭环纠偏建议，为【{_selectedStudent.Username}】成功布置《{assignment.Title}》！", Severity.Success);
+            await LoadStudentDetailsAsync(_selectedStudent.Id);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"布置纠偏作业失败: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void OpenPraiseForProgress()
+    {
+        if (_selectedStudent == null) return;
+        _selectedPraiseBadge = "🚀 持续提分先锋";
+        _rewardCoins = 60;
+        var delta = _childClosedLoopInsight?.AccuracyDelta ?? 0.0;
+        _praiseComment = $"太棒了！本周期学习正确率提升了 {(delta >= 0 ? "+" : "")}{delta:F1}%，克服了薄弱考点，爸爸妈妈为你自豪！";
+        _showQuickPraiseDialog = true;
     }
 
     private async void OnUserChangedHandler()
@@ -1573,7 +1955,7 @@
         bool? confirmed = await DialogService.ShowMessageBox(
             title: "🔗 解除绑定确认",
             markupMessage: new MarkupString(
-                $"确定要解除与子女 <strong>【{student.Username}】</strong>（{student.Grade}）的学情关联绑定吗？<br/><br/>" +
+                $"确定要解除与子女 <strong>【{System.Net.WebUtility.HtmlEncode(student.Username)}】</strong>（{System.Net.WebUtility.HtmlEncode(student.Grade)}）的学情关联绑定吗？<br/><br/>" +
                 $"解除后您将无法在学情大盘中查看该学生的数据，后续可通过该学生的专属绑定码随时重新绑定。"
             ),
             yesText: "确认解除绑定",

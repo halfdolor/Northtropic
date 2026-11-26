@@ -8,6 +8,7 @@ namespace Northtropic.Models
     public enum ProgressEvaluationStatus
     {
         Progressing = 0,        // 显著飞跃
+        ProgressingRapidly = 0, // 显著飞跃 (别名兼容)
         SteadilyImproving = 1,  // 稳步提升
         Stagnant = 2,           // 遭遇瓶颈
         Regressing = 3          // 出现下滑
@@ -19,7 +20,10 @@ namespace Northtropic.Models
         NeglectedSpacedRepetition = 1,    // 艾宾浩斯临界衰退未及时复习
         PrerequisiteKnowledgeDeficit = 2, // 前置知识网断层卡点
         CarelessnessAndSpeed = 3,         // 审题粗心/盲目求快导致失误
-        CognitiveOverload = 4             // 题目难度过陡/挫败感过强
+        CognitiveOverload = 4,            // 题目难度过陡/挫败感过强
+        ConceptBlindSpotDeficit = 5,      // 核心概念盲区/同一考点反复失分
+        DifficultyMismatchPlateau = 6,    // 计划难度不匹配(过难受挫或过易原地踏步)
+        ExecutionProcrastination = 7      // 缺乏执行督促/行动拖延未能按时履约
     }
 
     public enum ProgressSuccessExperience
@@ -28,7 +32,10 @@ namespace Northtropic.Models
         SpacedRepetitionDividend = 1,     // 规律抗遗忘复习获得记忆红利
         HighAccuracyPurification = 2,     // 错题变式重练高效净化
         StreakDisciplineBonus = 3,        // 连续打卡培养做题惯性与专注度
-        OptimalSpeedAccuracyBalance = 4   // 审题敏锐度与解题速度黄金平衡
+        OptimalSpeedAccuracyBalance = 4,  // 审题敏锐度与解题速度黄金平衡
+        ConceptConsolidationMastery = 5,  // 概念盲区攻坚清零形成认知闭环
+        DifficultyClimbingTriumph = 6,    // 难度阶梯攀登突破能力上限
+        ProactiveSupervisionResponse = 7  // 主动履约敏捷纠偏达成高效自律
     }
 
     public class EvolutionClosedLoopInsight
@@ -88,6 +95,18 @@ namespace Northtropic.Models
         [MaxLength(1000)]
         public string NextEvolutionStrategy { get; set; } = string.Empty;
 
+        // 认知作答节奏画像主导风格
+        [MaxLength(50)]
+        public string DominantPaceStyle { get; set; } = "稳健精进型";
+
+        // 认知节奏深度洞察与提分启示
+        [MaxLength(1000)]
+        public string CognitivePaceInsight { get; set; } = string.Empty;
+
+        // 连续高能动量激励勋章
+        [MaxLength(100)]
+        public string MomentumPraiseBadge { get; set; } = string.Empty;
+
         [ForeignKey("UserId")]
         public virtual User? User { get; set; }
     }
@@ -113,5 +132,14 @@ namespace Northtropic.Models
         public List<ProgressSuccessExperience> SuccessExperiences { get; set; } = new();
         public string SuccessExperienceSummary { get; set; } = string.Empty;
         public string NextEvolutionStrategy { get; set; } = string.Empty;
+
+        // 认知作答节奏画像 (Cognitive Pacing Profiling)
+        public int AgileCount { get; set; }
+        public int SteadyCount { get; set; }
+        public int CarelessCount { get; set; }
+        public int StrugglingCount { get; set; }
+        public string DominantPaceStyle { get; set; } = "稳健精进型";
+        public string CognitivePaceInsight { get; set; } = string.Empty;
+        public string MomentumPraiseBadge { get; set; } = string.Empty;
     }
 }

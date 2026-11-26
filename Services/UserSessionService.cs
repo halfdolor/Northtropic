@@ -425,17 +425,21 @@ namespace Northtropic.Services
         public async Task<(bool Success, User? User, string Message)> QuickLoginDemoUserAsync(string phoneOrRole)
         {
             phoneOrRole = phoneOrRole?.Trim() ?? string.Empty;
+            if (await IsProductionModeAsync())
+            {
+                return (false, null, "系统已进入正式使用阶段，内置演示体验账号已停用！请使用您自行注册并审批通过的账号登录。");
+            }
             await using var dbScope = await CreateDbScopeAsync();
             var context = dbScope.Context;
             var user = await context.Users
                 .OrderByDescending(u => u.IsBuiltInDemo)
                 .FirstOrDefaultAsync(u => 
-                    u.PhoneNumber == phoneOrRole || 
+                    (u.IsBuiltInDemo || (u.Role == UserRole.SuperAdmin && u.PhoneNumber == "13800000000")) && (u.PhoneNumber == phoneOrRole || 
                     u.Username == phoneOrRole ||
                     (phoneOrRole == "Student" && u.Role == UserRole.Student) ||
                     (phoneOrRole == "Parent" && u.Role == UserRole.Parent) ||
                     (phoneOrRole == "Teacher" && u.Role == UserRole.Teacher) ||
-                    (phoneOrRole == "Admin" && u.Role == UserRole.SuperAdmin)
+                    (phoneOrRole == "Admin" && u.Role == UserRole.SuperAdmin))
                 );
 
             if (user == null)
@@ -477,7 +481,9 @@ namespace Northtropic.Services
             }
 
             bool isOldValid = PasswordHasher.VerifyPassword(oldPassword, user.Password, out _);
-            if (!isOldValid && !user.MustChangePassword)
+            bool isAdminReset = _activeUserId.HasValue && _activeUserId.Value != userId;
+            bool isSelfMandatory = user.MustChangePassword && _activeUserId.HasValue && _activeUserId.Value == userId;
+            if (!isOldValid && !isAdminReset && !isSelfMandatory)
             {
                 return (false, "原密码不正确，请重新输入！");
             }
@@ -516,7 +522,7 @@ namespace Northtropic.Services
             PurgeExpiredSmsCodes();
 
             // 生成 6 位随机数字验证码
-            string code = Random.Shared.Next(100000, 999999).ToString();
+            string code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             var expireAt = DateTime.Now.AddMinutes(5);
 
             _smsCodeStore[phoneNumber] = (code, expireAt);
@@ -530,7 +536,7 @@ namespace Northtropic.Services
             if (adminUser != null && !string.IsNullOrWhiteSpace(adminUser.AliyunAccessKeyId) && !string.IsNullOrWhiteSpace(adminUser.AliyunAccessKeySecret))
             {
                 string paramName = string.IsNullOrWhiteSpace(adminUser.AliyunSmsTemplateParam) ? "code" : adminUser.AliyunSmsTemplateParam.Trim();
-                string templateParamJson = $"{{\"{paramName}\":\"{code}\"}}";
+                string templateParamJson = JsonSerializer.Serialize(new Dictionary<string, string> { [paramName] = code });
 
                 var aliyunRes = await SendAliyunSmsCoreAsync(
                     phoneNumber,
@@ -627,9 +633,9 @@ namespace Northtropic.Services
                 };
             }
 
-            string testCode = Random.Shared.Next(100000, 999999).ToString();
+            string testCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             string paramKey = string.IsNullOrWhiteSpace(templateParamName) ? "code" : templateParamName.Trim();
-            string paramJson = $"{{\"{paramKey}\":\"{testCode}\"}}";
+            string paramJson = JsonSerializer.Serialize(new Dictionary<string, string> { [paramKey] = testCode });
 
             try
             {
@@ -781,7 +787,7 @@ namespace Northtropic.Services
                 };
             }
 
-            string code = Random.Shared.Next(100000, 999999).ToString();
+            string code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             string message = $"您的登录验证码为{code}";
 
             try
@@ -843,6 +849,11 @@ namespace Northtropic.Services
 
             // 校验验证码 (真实验证码或仅限预设演示账号的备用测试码 123456)
             PurgeExpiredSmsCodes();
+            var smsAttemptKey = $"sms:{phoneNumber}";
+            if (_loginAttemptStore.TryGetValue(smsAttemptKey, out var smsAttemptInfo) && DateTime.Now < smsAttemptInfo.LockoutUntil)
+            {
+                return (false, null, "⚠️ 验证码连续输错次数过多，已临时锁定保护！验证码无效或已过期，请稍后重新获取。");
+            }
             bool isDemoPhone = IsDemoOrTestPhone(phoneNumber);
             bool isCodeValid = isDemoPhone && code == "123456";
             if (!isCodeValid && _smsCodeStore.TryGetValue(phoneNumber, out var storedInfo))
@@ -855,11 +866,24 @@ namespace Northtropic.Services
 
             if (!isCodeValid)
             {
+                _loginAttemptStore.AddOrUpdate(smsAttemptKey,
+                    _ => (1, DateTime.MinValue),
+                    (_, existing) =>
+                    {
+                        int newCount = existing.FailCount + 1;
+                        return (newCount, newCount >= 5 ? DateTime.Now.AddMinutes(5) : DateTime.MinValue);
+                    });
                 return (false, null, "验证码无效或已过期！请重新获取短信验证码。");
             }
 
             // 验证通过，销毁使用过的验证码防止重放
             _smsCodeStore.TryRemove(phoneNumber, out _);
+
+            _loginAttemptStore.TryRemove(smsAttemptKey, out _);
+            if (isDemoPhone && code == "123456" && await IsProductionModeAsync())
+            {
+                return (false, null, "验证码无效或已过期！请重新获取短信验证码。");
+            }
 
             // 查找用户
             await using var dbScope = await CreateDbScopeAsync();
@@ -923,6 +947,11 @@ namespace Northtropic.Services
 
             // 校验验证码 (真实验证码或仅限预设演示账号的备用测试码 123456)
             PurgeExpiredSmsCodes();
+            var smsAttemptKey = $"sms:{phoneNumber}";
+            if (_loginAttemptStore.TryGetValue(smsAttemptKey, out var smsAttemptInfo) && DateTime.Now < smsAttemptInfo.LockoutUntil)
+            {
+                return (false, null, "⚠️ 验证码连续输错次数过多，已临时锁定保护！验证码无效或已过期，请稍后重新获取。");
+            }
             bool isDemoPhone = IsDemoOrTestPhone(phoneNumber);
             bool isCodeValid = isDemoPhone && smsCode == "123456";
             if (!isCodeValid && _smsCodeStore.TryGetValue(phoneNumber, out var storedInfo))
@@ -1649,6 +1678,12 @@ namespace Northtropic.Services
             var existing = await context.Users.FirstOrDefaultAsync(u => u.Id == user.Id);
             if (existing == null) return false;
 
+            if (_activeUserId.HasValue && _activeUserId.Value != existing.Id)
+            {
+                var settingsCaller = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == _activeUserId.Value);
+                if (settingsCaller?.Role != UserRole.SuperAdmin) return false;
+            }
+
             existing.LlmApiKey = user.LlmApiKey;
             existing.LlmBaseUrl = user.LlmBaseUrl;
             existing.LlmModelName = user.LlmModelName;
@@ -1855,7 +1890,12 @@ namespace Northtropic.Services
             try
             {
                 string payload;
-                if (_dataProtector != null && !token.StartsWith("plain_"))
+                if (_dataProtector != null && token.StartsWith("plain_"))
+                {
+                    // 安全加固：生产环境（已注入 DataProtection）严禁接受明文伪造 Token
+                    return (false, null);
+                }
+                else if (_dataProtector != null)
                 {
                     payload = _dataProtector.Unprotect(token);
                 }
@@ -1886,6 +1926,11 @@ namespace Northtropic.Services
                 if (user == null) return (false, null);
 
                 if (user.AccountStatus == UserAccountStatus.Disabled)
+                {
+                    return (false, null);
+                }
+
+                if (user.AccountStatus != UserAccountStatus.Approved)
                 {
                     return (false, null);
                 }

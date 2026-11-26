@@ -75,13 +75,15 @@ namespace Northtropic.Models
         {
             get
             {
+                if (Status == StudyPlanStatus.Completed) return 100.0;
                 if (Tasks == null || Tasks.Count == 0) return 0.0;
                 int totalTarget = 0;
                 int totalCompleted = 0;
                 foreach (var t in Tasks)
                 {
                     totalTarget += Math.Max(1, t.TargetCount);
-                    totalCompleted += Math.Min(t.TargetCount, t.CompletedCount);
+                    int completed = t.IsCompleted ? t.TargetCount : Math.Min(Math.Max(0, t.TargetCount - 1), t.CompletedCount);
+                    totalCompleted += completed;
                 }
                 if (totalTarget == 0) return 0.0;
                 return Math.Round((double)totalCompleted / totalTarget * 100.0, 1);
@@ -130,6 +132,9 @@ namespace Northtropic.Models
         // 已完成题量
         public int CompletedCount { get; set; } = 0;
 
+        // 已答对题量
+        public int CorrectCount { get; set; } = 0;
+
         // 期望达标正确率
         public double TargetAccuracy { get; set; } = 80.0;
 
@@ -143,8 +148,20 @@ namespace Northtropic.Models
         public virtual StudyPlan? StudyPlan { get; set; }
 
         [NotMapped]
-        public double TaskProgressPercent => TargetCount > 0
-            ? Math.Clamp(Math.Round((double)CompletedCount / TargetCount * 100.0, 1), 0.0, 100.0)
-            : (IsCompleted ? 100.0 : 0.0);
+        public double TaskProgressPercent
+        {
+            get
+            {
+                if (TargetCount <= 0) return IsCompleted ? 100.0 : 0.0;
+                if (IsCompleted) return 100.0;
+                double raw = (double)CompletedCount / TargetCount * 100.0;
+                return Math.Clamp(Math.Round(Math.Min(95.0, raw), 1), 0.0, 95.0);
+            }
+        }
+
+        [NotMapped]
+        public double CurrentAccuracyRate => CompletedCount > 0
+            ? Math.Round((double)CorrectCount / CompletedCount * 100.0, 1)
+            : 0.0;
     }
 }

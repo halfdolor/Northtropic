@@ -60,7 +60,7 @@ try {
     }
 
     Write-DeployLog "[4/5] 正在同步新版本程序集到正式运行目录..."
-    robocopy $TempPublishDir $TargetDir /MIR /XF "appsettings.Production.json" /XD "temp-keys" "wwwroot/uploads" /R:2 /W:1 2>&1 | Out-Null
+    robocopy $TempPublishDir $TargetDir /MIR /XF "appsettings.Production.json" "appsettings.Local.json" "*.db" "*.db-shm" "*.db-wal" /XD "temp-keys" "wwwroot/uploads" "backups" /R:2 /W:1 2>&1 | Out-Null
 
     Write-DeployLog "[5/5] 正在启动 Windows 服务: $ServiceName..."
     if (Get-Service $ServiceName -ErrorAction SilentlyContinue) {
@@ -71,6 +71,7 @@ try {
 }
 catch {
     Write-DeployLog "[×] 自动化发布过程异常: $_"
+    exit 1
 }
 finally {
     if (Test-Path $LockFile) { Remove-Item $LockFile -Force -ErrorAction SilentlyContinue }

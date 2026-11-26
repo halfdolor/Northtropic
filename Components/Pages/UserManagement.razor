@@ -554,8 +554,8 @@
         bool? confirmed = await DialogService.ShowMessageBox(
             title: "🔑 密码重置确认",
             markupMessage: new MarkupString(
-                $"确定要将用户 <strong>【{user.Username}】</strong> 的登录密码重置为初始密码 <code>123456</code> 吗？<br/><br/>" +
-                $"• 手机号码：<code>{(string.IsNullOrEmpty(user.PhoneNumber) ? "尚未绑定" : user.PhoneNumber)}</code><br/>" +
+                $"确定要将用户 <strong>【{System.Net.WebUtility.HtmlEncode(user.Username)}】</strong> 的登录密码重置为初始密码 <code>123456</code> 吗？<br/><br/>" +
+                $"• 手机号码：<code>{(string.IsNullOrEmpty(user.PhoneNumber) ? "尚未绑定" : System.Net.WebUtility.HtmlEncode(user.PhoneNumber))}</code><br/>" +
                 $"• 角色身份：<strong>{user.RoleDisplayName}</strong><br/><br/>" +
                 $"重置后该用户下次登录时将被系统强制要求修改新密码。"
             ),
@@ -585,9 +585,9 @@
         bool? confirmed = await DialogService.ShowMessageBox(
             title: "⚠️ 危险操作：确认永久删除账号？",
             markupMessage: new MarkupString(
-                $"确定要永久删除用户 <strong>【{user.Username}】</strong> 吗？<br/><br/>" +
-                $"• 手机号码：<code>{(string.IsNullOrEmpty(user.PhoneNumber) ? "尚未绑定" : user.PhoneNumber)}</code><br/>" +
-                $"• 角色身份：<strong>{user.RoleDisplayName}</strong> ｜ 适用年级：<strong>{user.Grade}</strong><br/><br/>" +
+                $"确定要永久删除用户 <strong>【{System.Net.WebUtility.HtmlEncode(user.Username)}】</strong> 吗？<br/><br/>" +
+                $"• 手机号码：<code>{(string.IsNullOrEmpty(user.PhoneNumber) ? "尚未绑定" : System.Net.WebUtility.HtmlEncode(user.PhoneNumber))}</code><br/>" +
+                $"• 角色身份：<strong>{user.RoleDisplayName}</strong> ｜ 适用年级：<strong>{System.Net.WebUtility.HtmlEncode(user.Grade)}</strong><br/><br/>" +
                 $"<div style='background: rgba(239, 68, 68, 0.1); border-left: 3px solid #ef4444; padding: 8px 12px; border-radius: 4px; font-size: 0.85rem; line-height: 1.5;'>" +
                 $"<span style='color: #ef4444; font-weight: bold;'>⚠️ 级联安全处置规则：</span><br/>" +
                 $"1. 该用户的做题记录、错题本、亲子绑定、成就与作业任务将被彻底清理；<br/>" +

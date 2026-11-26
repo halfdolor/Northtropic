@@ -129,6 +129,7 @@ namespace Northtropic.Data
                         ""TaskType"" INTEGER NOT NULL DEFAULT 0,
                         ""TargetCount"" INTEGER NOT NULL DEFAULT 10,
                         ""CompletedCount"" INTEGER NOT NULL DEFAULT 0,
+                        ""CorrectCount"" INTEGER NOT NULL DEFAULT 0,
                         ""TargetAccuracy"" REAL NOT NULL DEFAULT 80.0,
                         ""IsCompleted"" INTEGER NOT NULL DEFAULT 0,
                         ""CompletedAt"" TEXT NULL,
@@ -153,7 +154,8 @@ namespace Northtropic.Data
                         ""CorrectivePrescription"" TEXT NOT NULL DEFAULT '',
                         ""SuccessExperiencesCsv"" TEXT NOT NULL DEFAULT '',
                         ""SuccessExperienceSummary"" TEXT NOT NULL DEFAULT '',
-                        ""NextEvolutionStrategy"" TEXT NOT NULL DEFAULT ''
+                        ""NextEvolutionStrategy"" TEXT NOT NULL DEFAULT '',
+                        ""DominantPaceStyle"" TEXT NOT NULL DEFAULT '稳健精进型'
                     );
                 ");
 
@@ -216,12 +218,23 @@ namespace Northtropic.Data
                 SafeExecuteSql(context, @"ALTER TABLE ""ErrorItems"" ADD COLUMN ""ErrorReasonCategory"" TEXT NOT NULL DEFAULT '未分类';");
                 SafeExecuteSql(context, @"ALTER TABLE ""ErrorItems"" ADD COLUMN ""AiCustomAdvice"" TEXT NOT NULL DEFAULT '';");
                 SafeExecuteSql(context, @"ALTER TABLE ""ErrorItems"" ADD COLUMN ""LastRevisedAt"" TEXT NULL;");
+
+                // 安全补全 StudyPlans 与 StudyPlanTasks 表的新增列
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlans"" ADD COLUMN ""SupervisionNudgeCount"" INTEGER NOT NULL DEFAULT 0;");
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlans"" ADD COLUMN ""LastSupervisedAt"" TEXT NULL;");
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlans"" ADD COLUMN ""LatestSupervisionMessage"" TEXT NOT NULL DEFAULT '';");
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlans"" ADD COLUMN ""PlanGoalSummary"" TEXT NOT NULL DEFAULT '';");
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlanTasks"" ADD COLUMN ""CorrectCount"" INTEGER NOT NULL DEFAULT 0;");
+                SafeExecuteSql(context, @"ALTER TABLE ""StudyPlanTasks"" ADD COLUMN ""TargetAccuracy"" REAL NOT NULL DEFAULT 80.0;");
+
+                // 安全补全 EvolutionClosedLoopInsights 表的新增列
+                SafeExecuteSql(context, @"ALTER TABLE ""EvolutionClosedLoopInsights"" ADD COLUMN ""DominantPaceStyle"" TEXT NOT NULL DEFAULT '稳健精进型';");
             }
 
             // 确保系统中存在 4 大体验账号 (管理员、学员李小明、家长李大强、名师张老师)
             var adminId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            var studentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-            var parentId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            var studentId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            var parentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
             var teacherId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
             var adminUser = context.Users.FirstOrDefault(u => u.Id == adminId || u.Role == UserRole.SuperAdmin || u.PhoneNumber == "13800000000");
@@ -246,7 +259,7 @@ namespace Northtropic.Data
                 context.Users.Add(adminUser);
             }
 
-            var studentUser = context.Users.FirstOrDefault(u => u.Id == studentId || u.PhoneNumber == "13800000001" || (u.Role == UserRole.Student && u.Username == "李小明"));
+            var studentUser = context.Users.FirstOrDefault(u => u.Role == UserRole.Student && (u.Id == studentId || u.PhoneNumber == "13800000001" || u.Username == "李小明"));
             if (studentUser == null)
             {
                 studentUser = new User
@@ -274,7 +287,7 @@ namespace Northtropic.Data
                 context.Users.Add(studentUser);
             }
 
-            var parentUser = context.Users.FirstOrDefault(u => u.Id == parentId || u.PhoneNumber == "13800000002" || (u.Role == UserRole.Parent && u.Username == "李大强"));
+            var parentUser = context.Users.FirstOrDefault(u => u.Role == UserRole.Parent && (u.Id == parentId || u.PhoneNumber == "13800000002" || u.Username == "李大强"));
             if (parentUser == null)
             {
                 parentUser = new User
@@ -297,7 +310,7 @@ namespace Northtropic.Data
                 context.Users.Add(parentUser);
             }
 
-            var teacherUser = context.Users.FirstOrDefault(u => u.Id == teacherId || u.PhoneNumber == "13800000003" || (u.Role == UserRole.Teacher && u.Username == "张老师"));
+            var teacherUser = context.Users.FirstOrDefault(u => u.Role == UserRole.Teacher && (u.Id == teacherId || u.PhoneNumber == "13800000003" || u.Username == "张老师"));
             if (teacherUser == null)
             {
                 teacherUser = new User

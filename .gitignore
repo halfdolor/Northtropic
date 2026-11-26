@@ -36,3 +36,6 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
+
+## Local private config overrides
+appsettings.Local.json

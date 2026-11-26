@@ -40,6 +40,16 @@ namespace Northtropic.Tests
             public HttpClient CreateClient(string name) => new HttpClient();
         }
 
+        private class DummyAiTutorService : IAiTutorService
+        {
+            public Task<AiExplanationResult> GetExplanationAsync(Question question, string? userAnswer = null) => Task.FromResult(new AiExplanationResult());
+            public Task<SocraticGuidanceResult> GetSocraticGuidanceAsync(Question question, string? userAnswer = null) => Task.FromResult(new SocraticGuidanceResult());
+            public Task<Question> GenerateVariationQuestionAsync(Question originalQuestion) => Task.FromResult(originalQuestion);
+            public Task<string> AskAiTutorAsync(string questionContext, string userPrompt) => Task.FromResult("AI Tutor Response");
+            public Task<SubjectiveGradingResult> GradeSubjectiveAnswerAsync(Question question, string userAnswer) => Task.FromResult(new SubjectiveGradingResult { IsPassed = true, Score = 85 });
+            public Task<TestConnectionResult> TestConnectionAsync(string apiKey, string baseUrl, string modelName) => Task.FromResult(new TestConnectionResult { IsSuccess = true });
+        }
+
         [Fact]
         public async Task StudyPlanService_GenerateAdaptivePlan_ShouldCreatePlanWithTasks()
         {
@@ -529,6 +539,538 @@ namespace Northtropic.Tests
                 // 督促提醒应能针对性提示前置筑底
                 var (nudge, severity, urgentId) = await planService.SuperviseAndNudgeAsync(student.Id);
                 Assert.Contains("前置筑底提醒", nudge);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_CompletedPlan_ShouldRemainVisibleAndCelebrate()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "圆满学霸", Role = UserRole.Student };
+                db.Users.Add(student);
+
+                var completedPlan = new StudyPlan
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    Title = "已圆满完成的 7 天计划",
+                    Status = StudyPlanStatus.Completed,
+                    CompletedDate = DateTime.Now.AddHours(-2),
+                    Tasks = new List<StudyPlanTask>
+                    {
+                        new StudyPlanTask
+                        {
+                            Id = Guid.NewGuid(),
+                            Title = "任务1",
+                            Subject = "数学",
+                            Category = "代数",
+                            TargetCount = 5,
+                            CompletedCount = 5,
+                            IsCompleted = true
+                        }
+                    }
+                };
+                db.StudyPlans.Add(completedPlan);
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                // 1. GetActivePlanAsync 应返回该近期完成的计划，不让其在界面闪退消失
+                var activePlan = await planService.GetActivePlanAsync(student.Id);
+                Assert.NotNull(activePlan);
+                Assert.Equal(completedPlan.Id, activePlan.Id);
+                Assert.Equal(StudyPlanStatus.Completed, activePlan.Status);
+
+                // 2. EnsureActivePlanAsync 应保留该计划供复盘，不立即自动冲刷覆盖
+                var ensuredPlan = await planService.EnsureActivePlanAsync(student.Id);
+                Assert.NotNull(ensuredPlan);
+                Assert.Equal(completedPlan.Id, ensuredPlan.Id);
+
+                // 3. SuperviseAndNudgeAsync 应返回荣誉庆祝鼓励文案
+                var (nudge, severity, _) = await planService.SuperviseAndNudgeAsync(student.Id);
+                Assert.Equal("Success", severity);
+                Assert.Contains("100% 达成", nudge);
+
+                // 4. 当学生主动演进下一代计划时，旧计划转为 Adjusted，新计划激活
+                var nextPlan = await planService.GenerateAdaptivePlanAsync(student.Id, "数学");
+                Assert.NotNull(nextPlan);
+                Assert.Equal(StudyPlanStatus.Active, nextPlan.Status);
+
+                using var verifyDb = factory.CreateDbContext();
+                var oldTracked = await verifyDb.StudyPlans.FindAsync(completedPlan.Id);
+                Assert.Equal(StudyPlanStatus.Adjusted, oldTracked!.Status);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_EvaluateClosedLoopProgress_WithConceptBlindSpot_ShouldDiagnoseBlindSpot()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "盲区学员", Role = UserRole.Student, CurrentStreak = 1 };
+                db.Users.Add(student);
+
+                // 同一核心概念考点答题 4 次，正确率 < 40%
+                var qBlind = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "反比例函数综合", Stem = "Q", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 3 };
+                db.Questions.Add(qBlind);
+
+                for (int i = 0; i < 4; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = qBlind.Id,
+                        Question = qBlind,
+                        IsCorrect = i == 0, // 仅 1 题对，正确率 25% < 40%
+                        TimeTakenSeconds = 35,
+                        AnsweredAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var diagnosis = await planService.EvaluateClosedLoopProgressAsync(student.Id);
+
+                Assert.NotNull(diagnosis);
+                Assert.Contains(ProgressFailureReason.ConceptBlindSpotDeficit, diagnosis.FailureReasons);
+                Assert.Contains("反比例函数综合", diagnosis.RootCauseDiagnosis);
+                Assert.Contains("苏格拉底", diagnosis.CorrectivePrescription);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_EvaluateClosedLoopProgress_WithExecutionProcrastination_ShouldDiagnoseProcrastination()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "拖延学员", Role = UserRole.Student, CurrentStreak = 0 };
+                db.Users.Add(student);
+
+                // 存在进行中计划，开始于 3 天前，督促了 2 次，但任务完成进度仅 10%
+                var plan = new StudyPlan
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    Title = "滞后计划",
+                    Status = StudyPlanStatus.Active,
+                    StartDate = DateTime.Now.AddDays(-3),
+                    SupervisionNudgeCount = 3,
+                    Tasks = new List<StudyPlanTask>
+                    {
+                        new StudyPlanTask { Id = Guid.NewGuid(), Title = "T1", Subject = "数学", Category = "几何", TargetCount = 10, CompletedCount = 1, IsCompleted = false }
+                    }
+                };
+                db.StudyPlans.Add(plan);
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var diagnosis = await planService.EvaluateClosedLoopProgressAsync(student.Id);
+
+                Assert.NotNull(diagnosis);
+                Assert.Contains(ProgressFailureReason.ExecutionProcrastination, diagnosis.FailureReasons);
+                Assert.Contains("行动拖延", diagnosis.RootCauseDiagnosis);
+                Assert.Contains("微步履约策略", diagnosis.CorrectivePrescription);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_EvaluateClosedLoopProgress_WithDifficultyMismatch_ShouldDiagnoseDifficultyMismatch()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "过载学员", Role = UserRole.Student, CurrentStreak = 1 };
+                db.Users.Add(student);
+
+                // 高难度试题 (Difficulty >= 4) 做 3 题，全部做错
+                var qHard = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "压轴题", Stem = "Hard", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 5 };
+                db.Questions.Add(qHard);
+
+                for (int i = 0; i < 3; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = qHard.Id,
+                        Question = qHard,
+                        IsCorrect = false,
+                        TimeTakenSeconds = 60,
+                        AnsweredAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var diagnosis = await planService.EvaluateClosedLoopProgressAsync(student.Id);
+
+                Assert.NotNull(diagnosis);
+                Assert.Contains(ProgressFailureReason.DifficultyMismatchPlateau, diagnosis.FailureReasons);
+                Assert.Contains("难度过陡", diagnosis.RootCauseDiagnosis);
+                Assert.Contains("调降难度梯级", diagnosis.CorrectivePrescription);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_GenerateAdaptivePlan_WithProcrastinationAndBlindSpot_ShouldAdaptTasks()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "微步学员", Role = UserRole.Student, Grade = "初中三年级" };
+                db.Users.Add(student);
+
+                var insight = new EvolutionClosedLoopInsight
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    AnalyzedAt = DateTime.Now.AddMinutes(-5),
+                    EvaluationStatus = ProgressEvaluationStatus.Stagnant,
+                    FailureReasonsCsv = $"{(int)ProgressFailureReason.ExecutionProcrastination},{(int)ProgressFailureReason.ConceptBlindSpotDeficit}",
+                    RootCauseDiagnosis = "存在拖延与概念盲区",
+                    CorrectivePrescription = "微步起跑"
+                };
+                db.EvolutionClosedLoopInsights.Add(insight);
+
+                var q = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "二次函数顶点式", Stem = "Q", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 3 };
+                db.Questions.Add(q);
+                db.ErrorItems.Add(new ErrorItem { Id = Guid.NewGuid(), UserId = student.Id, QuestionId = q.Id, Question = q, IsMastered = false });
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var plan = await planService.GenerateAdaptivePlanAsync(student.Id, "数学");
+
+                Assert.NotNull(plan);
+                Assert.Contains("微步启航", plan.Title);
+                Assert.Equal(8, plan.DailyTargetQuestions); // 微步降压目标
+                Assert.Equal(75.0, plan.TargetAccuracyRate); // 概念攻坚适度宽容正确率
+                Assert.Contains(plan.Tasks, t => t.Title.Contains("概念盲区深度拆解"));
+                Assert.Contains("微步起跑自律方案", plan.LatestSupervisionMessage);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_EvaluateClosedLoopProgress_WithHighDifficultySuccess_ShouldHarvestClimbingExperience()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "挑战尖子生", Role = UserRole.Student, CurrentStreak = 4 };
+                db.Users.Add(student);
+
+                var qHard = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "电路动态分析", Stem = "Hard", OptionsJson = "[]", CorrectAnswer = "A", Difficulty = 4 };
+                db.Questions.Add(qHard);
+
+                // 近期做了 6 道高难物理题，且 5 道正确 (> 60%)
+                for (int i = 0; i < 6; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = qHard.Id,
+                        Question = qHard,
+                        IsCorrect = i > 0, // 5/6 = 83.3%
+                        TimeTakenSeconds = 30,
+                        AnsweredAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+
+                // 前期做题记录
+                for (int i = 0; i < 6; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = qHard.Id,
+                        Question = qHard,
+                        IsCorrect = i < 3,
+                        TimeTakenSeconds = 40,
+                        AnsweredAt = DateTime.Now.AddDays(-10)
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var diagnosis = await planService.EvaluateClosedLoopProgressAsync(student.Id);
+
+                Assert.NotNull(diagnosis);
+                Assert.True(diagnosis.HasImproved);
+                Assert.Contains(ProgressSuccessExperience.DifficultyClimbingTriumph, diagnosis.SuccessExperiences);
+                Assert.Contains("难度阶梯爬坡突破", diagnosis.SuccessExperienceSummary);
+            }
+        }
+
+        [Fact]
+        public async Task PracticeService_SubmitBatchPaperAsync_AdvancesStudyPlanTasks_AndAggregatesMetrics()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "冲关小明", Role = UserRole.Student, Exp = 0, Coins = 100 };
+                db.Users.Add(student);
+
+                var plan = new StudyPlan
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    Title = "整卷攻坚自适应计划",
+                    Status = StudyPlanStatus.Active,
+                    Tasks = new List<StudyPlanTask>
+                    {
+                        new StudyPlanTask
+                        {
+                            Id = Guid.NewGuid(),
+                            Title = "攻坚因式分解核心题",
+                            Subject = "数学",
+                            Category = "因式分解",
+                            TargetCount = 3,
+                            CompletedCount = 0,
+                            IsCompleted = false
+                        }
+                    }
+                };
+                db.StudyPlans.Add(plan);
+
+                var q1 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "因式分解", Stem = "题1", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "A", Difficulty = 2, BaseExpReward = 15 };
+                var q2 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "因式分解", Stem = "题2", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "B", Difficulty = 3, BaseExpReward = 20 };
+                var q3 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "因式分解", Stem = "题3", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "A", Difficulty = 3, BaseExpReward = 20 };
+                db.Questions.AddRange(q1, q2, q3);
+                await db.SaveChangesAsync();
+
+                var sessionService = new UserSessionService(db, new HttpClient(), factory);
+                await sessionService.SwitchUserAsync(student.Id);
+
+                var gamificationService = new GamificationService(db, sessionService, factory);
+                var aiTutor = new DummyAiTutorService();
+                var practiceService = new PracticeService(db, gamificationService, sessionService, aiTutor, factory);
+
+                var submissions = new List<(Question Question, string UserAnswer, int TimeTakenSeconds)>
+                {
+                    (q1, "A", 8),   // Correct, time <= 12s -> AgileMastery
+                    (q2, "B", 20),  // Correct, time > 12s -> SteadyMastery
+                    (q3, "A", 10)   // Correct, time <= 12s -> AgileMastery
+                };
+
+                var batchResult = await practiceService.SubmitBatchPaperAsync(submissions, 0, student.Id);
+
+                Assert.NotNull(batchResult);
+                Assert.Equal(3, batchResult.TotalQuestions);
+                Assert.Equal(3, batchResult.CorrectCount);
+                Assert.Equal(3, batchResult.MaxComboAchieved);
+                Assert.Equal(2, batchResult.AgileMasteryCount);
+                Assert.Equal(1, batchResult.SteadyMasteryCount);
+                Assert.Equal(0, batchResult.CarelessCount);
+                Assert.Equal(0, batchResult.StrugglingCount);
+                Assert.True(batchResult.TotalEarnedExp > 0);
+                Assert.True(batchResult.TotalEarnedCoins > 0);
+                Assert.False(string.IsNullOrWhiteSpace(batchResult.CognitivePaceAdvice));
+                Assert.False(string.IsNullOrWhiteSpace(batchResult.StudyPlanProgressFeedback));
+
+                Assert.Equal(3, batchResult.ItemResults.Count);
+                Assert.True(batchResult.ItemResults[1].IsCorrect);
+                Assert.Equal("AgileMastery", batchResult.ItemResults[1].CognitiveClassification);
+                Assert.True(batchResult.ItemResults[2].IsCorrect);
+                Assert.Equal("SteadyMastery", batchResult.ItemResults[2].CognitiveClassification);
+                Assert.True(batchResult.ItemResults[3].IsCorrect);
+                Assert.Equal("AgileMastery", batchResult.ItemResults[3].CognitiveClassification);
+
+                using var verifyDb = factory.CreateDbContext();
+                var updatedPlan = await verifyDb.StudyPlans.Include(p => p.Tasks).FirstAsync(p => p.Id == plan.Id);
+                var task = updatedPlan.Tasks.First();
+                Assert.Equal(3, task.CompletedCount);
+                Assert.True(task.IsCompleted);
+                Assert.Equal(StudyPlanStatus.Completed, updatedPlan.Status);
+
+                var recordCount = await verifyDb.PracticeRecords.CountAsync(r => r.UserId == student.Id);
+                Assert.Equal(3, recordCount);
+            }
+        }
+
+        [Fact]
+        public async Task PracticeService_SubmitBatchPaperAsync_WithCarelessAndStruggling_YieldsAccurateCognitiveAdvice()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "反思小王", Role = UserRole.Student, Exp = 0, Coins = 50 };
+                db.Users.Add(student);
+
+                var q1 = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "力与运动", Stem = "题1", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "A", Difficulty = 2 };
+                var q2 = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "力与运动", Stem = "题2", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "B", Difficulty = 4 };
+                var q3 = new Question { Id = Guid.NewGuid(), Subject = "物理", Category = "力与运动", Stem = "题3", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "A", Difficulty = 3 };
+                db.Questions.AddRange(q1, q2, q3);
+                await db.SaveChangesAsync();
+
+                var sessionService = new UserSessionService(db, new HttpClient(), factory);
+                await sessionService.SwitchUserAsync(student.Id);
+
+                var gamificationService = new GamificationService(db, sessionService, factory);
+                var aiTutor = new DummyAiTutorService();
+                var practiceService = new PracticeService(db, gamificationService, sessionService, aiTutor, factory);
+
+                var submissions = new List<(Question Question, string UserAnswer, int TimeTakenSeconds)>
+                {
+                    (q1, "B", 6),   // Wrong, time <= 12s -> Careless
+                    (q2, "C", 35),  // Wrong, time > 12s -> Struggling
+                    (q3, "A", 25)   // Correct, time > 12s -> SteadyMastery
+                };
+
+                var batchResult = await practiceService.SubmitBatchPaperAsync(submissions, 0, student.Id);
+
+                Assert.NotNull(batchResult);
+                Assert.Equal(3, batchResult.TotalQuestions);
+                Assert.Equal(1, batchResult.CorrectCount);
+                Assert.Equal(1, batchResult.CarelessCount);
+                Assert.Equal(1, batchResult.StrugglingCount);
+                Assert.Equal(1, batchResult.SteadyMasteryCount);
+                Assert.Equal(0, batchResult.AgileMasteryCount);
+                Assert.Contains("⚠️", batchResult.CognitivePaceAdvice);
+
+                using var verifyDb = factory.CreateDbContext();
+                var errors = await verifyDb.ErrorItems.Where(e => e.UserId == student.Id).ToListAsync();
+                Assert.Equal(2, errors.Count);
+                Assert.Contains(errors, e => e.QuestionId == q1.Id);
+                Assert.Contains(errors, e => e.QuestionId == q2.Id);
+            }
+        }
+
+        [Fact]
+        public void StudyPlan_ProgressPercent_WhenTaskTargetReachedButNotCompleted_CapsBelow100Percent()
+        {
+            var plan = new StudyPlan
+            {
+                Id = Guid.NewGuid(),
+                Tasks = new List<StudyPlanTask>
+                {
+                    new StudyPlanTask
+                    {
+                        Id = Guid.NewGuid(),
+                        TargetCount = 10,
+                        CompletedCount = 10,
+                        TargetAccuracy = 85.0,
+                        CorrectCount = 5, // 50% accuracy < 85%
+                        IsCompleted = false
+                    }
+                }
+            };
+
+            // 尚未达成达标指标前，即便题量满格，总完成度也严禁虚标为 100%
+            Assert.True(plan.ProgressPercent < 100.0);
+            Assert.Equal(90.0, plan.ProgressPercent);
+            Assert.False(plan.IsFullyCompleted);
+        }
+
+        [Fact]
+        public async Task StudyPlanService_EvaluateClosedLoopProgress_LowAccuracyWithoutBaseline_EvaluatesAsStagnant()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "起步困难生", Role = UserRole.Student };
+                db.Users.Add(student);
+
+                var q1 = new Question { Id = Guid.NewGuid(), Subject = "数学", Category = "二次函数", Stem = "题1", OptionsJson = "[\"A\",\"B\"]", CorrectAnswer = "A" };
+                db.Questions.Add(q1);
+
+                // 作答 5 题，仅 1 题正确 (20% 正确率)，且无历史更早基准
+                for (int i = 0; i < 5; i++)
+                {
+                    db.PracticeRecords.Add(new PracticeRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = student.Id,
+                        QuestionId = q1.Id,
+                        Question = q1,
+                        IsCorrect = (i == 0),
+                        TimeTakenSeconds = 30,
+                        AnsweredAt = DateTime.Now.AddHours(-i - 1)
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var diagnosis = await planService.EvaluateClosedLoopProgressAsync(student.Id);
+
+                Assert.NotNull(diagnosis);
+                // 正确率仅 20% 时，绝不能误判为“稳步提升”，必须识别为瓶颈 (Stagnant) 并触发根因定位
+                Assert.False(diagnosis.HasImproved);
+                Assert.Equal(ProgressEvaluationStatus.Stagnant, diagnosis.EvaluationStatus);
+                Assert.NotEmpty(diagnosis.FailureReasons);
+            }
+        }
+
+        [Fact]
+        public async Task StudyPlanService_SuperviseAndNudge_WhenOverdue_WarnsOverdueSpecifically()
+        {
+            var (conn, options, factory) = CreateInMemoryDb();
+            using (conn)
+            {
+                using var db = new AppDbContext(options);
+                var student = new User { Id = Guid.NewGuid(), Username = "超期学员", Role = UserRole.Student };
+                db.Users.Add(student);
+
+                var plan = new StudyPlan
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = student.Id,
+                    Title = "已超期计划",
+                    Status = StudyPlanStatus.Active,
+                    StartDate = DateTime.Now.AddDays(-10),
+                    TargetEndDate = DateTime.Now.AddDays(-2), // 已经超期 2 天
+                    Tasks = new List<StudyPlanTask>
+                    {
+                        new StudyPlanTask
+                        {
+                            Id = Guid.NewGuid(),
+                            Title = "待冲刺考点",
+                            Subject = "数学",
+                            Category = "几何",
+                            TargetCount = 5,
+                            CompletedCount = 1,
+                            IsCompleted = false
+                        }
+                    }
+                };
+                db.StudyPlans.Add(plan);
+                await db.SaveChangesAsync();
+
+                var evolutionService = new StudentEvolutionService(db, new GamificationService(db, null!, factory), new DummyHttpClientFactory(), factory);
+                var planService = new StudyPlanService(db, evolutionService, factory);
+
+                var (message, severity, urgentId) = await planService.SuperviseAndNudgeAsync(student.Id);
+
+                Assert.Equal("Warning", severity);
+                Assert.Contains("逾期冲关督促", message);
+                Assert.NotNull(urgentId);
             }
         }
     }

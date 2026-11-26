@@ -28,15 +28,19 @@ builder.Services.AddDataProtection()
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 // 2. 配置数据库提供程序 (支持 PostgreSQL 与 SQLite 灵活配置与平滑切换)
-var dbProvider = builder.Configuration["DatabaseProvider"] ?? "PostgreSQL";
-var rawConnStr = builder.Configuration.GetConnectionString("DefaultConnection");
+var dbProvider = builder.Configuration["DatabaseProvider"] ?? "SQLite";
+var rawConnStr = Environment.GetEnvironmentVariable("NORTHTROPIC_DB_CONNECTION") ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
 bool isPostgres = string.Equals(dbProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
     (!string.IsNullOrWhiteSpace(rawConnStr) && (rawConnStr.Contains("Host=", StringComparison.OrdinalIgnoreCase) || rawConnStr.Contains("Server=", StringComparison.OrdinalIgnoreCase)));
 
 if (isPostgres)
 {
-    var pgConnStr = rawConnStr ?? "Host=120.192.20.243;Port=5432;Username=postgres;Password=sa@123!@#;Database=northtropic_study;Include Error Detail=true;";
+    var pgConnStr = rawConnStr;
+    if (string.IsNullOrWhiteSpace(pgConnStr) || pgConnStr.Contains("__SET_IN_SERVER_ENV__", StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException("未配置 PostgreSQL 连接串：请通过环境变量 NORTHTROPIC_DB_CONNECTION 或服务器本地 appsettings.Production.json / appsettings.Local.json 提供（严禁将数据库密码提交到代码仓库）。");
+    }
     builder.Services.AddDbContextFactory<AppDbContext>(options =>
         options.UseNpgsql(pgConnStr));
 }
@@ -79,6 +83,10 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
+
+// 安全加固：非开发环境不向客户端透传异常细节，避免泄露内部实现信息
+string SafeErr(Exception ex, string prefix) =>
+    app.Environment.IsDevelopment() ? $"{prefix}: {ex.Message}" : "服务器内部处理异常，请查看系统日志。";
 
 // 5. 初始化数据库数据与考点静态缓存预热
 using (var scope = app.Services.CreateScope())
@@ -151,7 +159,7 @@ app.MapGet("/api/questions/download-template", (IQuestionImportService importSer
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"生成题库模板异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "生成题库模板异常"), statusCode: 500);
     }
 });
 
@@ -224,7 +232,7 @@ app.MapGet("/api/questions/export", async (
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"导出题库数据异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "导出题库数据异常"), statusCode: 500);
     }
     finally
     {
@@ -288,13 +296,13 @@ app.MapGet("/api/system/backups/download", async (
             return Results.NotFound("指定的备份快照文件不存在。");
         }
 
-        var fileBytes = await File.ReadAllBytesAsync(backupPath);
+        
         healthService.RecordArchitectureEvent("HotBackup", "Info", $"管理员 {authorizedUsername} 下载了数据库热备份快照: {targetFile}");
-        return Results.File(fileBytes, "application/x-sqlite3", targetFile);
+        return Results.File(backupPath, "application/x-sqlite3", targetFile);
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"下载备份异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "下载备份异常"), statusCode: 500);
     }
 });
 
@@ -309,25 +317,11 @@ app.MapGet("/api/health", async (
         // 极速存活探针 (Liveness Probe)：零数据库 IO 探测，面向 Kubernetes / 宿主守护进程高频探活
         if (string.Equals(mode, "live", StringComparison.OrdinalIgnoreCase))
         {
-            var procUptime = TimeSpan.Zero;
-            try
-            {
-                using var proc = System.Diagnostics.Process.GetCurrentProcess();
-                procUptime = DateTime.Now - proc.StartTime;
-            }
-            catch { }
-
             var livePayload = new
             {
                 status = "Live",
                 mode = "liveness",
-                timestamp = DateTime.UtcNow,
-                dotnetVersion = Environment.Version.ToString(),
-                processUptime = $"{procUptime.Days}天 {procUptime.Hours:D2}:{procUptime.Minutes:D2}:{procUptime.Seconds:D2}",
-                gcMemoryBytes = GC.GetTotalMemory(false),
-                gcGen0 = GC.CollectionCount(0),
-                gcGen1 = GC.CollectionCount(1),
-                gcGen2 = GC.CollectionCount(2)
+                timestamp = DateTime.UtcNow
             };
             return Results.Ok(livePayload);
         }
@@ -346,21 +340,8 @@ app.MapGet("/api/health", async (
             timestamp = DateTime.UtcNow,
             databaseConnected = canConnect,
             databaseLatencyMs = sw.Elapsed.TotalMilliseconds,
-            processUptime = metrics.ProcessUptimeFormatted,
-            gcMemory = metrics.GcMemoryFormatted,
-            databaseSizeBytes = metrics.DatabaseSizeBytes,
-            walSizeBytes = metrics.WalSizeBytes,
-            fragmentationRatio = metrics.FragmentationRatio,
             healthScore = metrics.HealthScore,
-            healthRating = metrics.HealthRating,
-            reliabilityScore = metrics.ReliabilityScore,
-            latencyRating = metrics.LatencyRating,
-            totalPracticeRecords = metrics.TotalPracticeRecords,
-            totalErrorItems = metrics.TotalErrorItems,
-            threadPoolSaturation = metrics.ThreadPoolSaturationRatio,
-            gcGen0 = metrics.GcGen0Collections,
-            gcGen1 = metrics.GcGen1Collections,
-            gcGen2 = metrics.GcGen2Collections
+            healthRating = metrics.HealthRating
         };
 
         return canConnect ? Results.Ok(payload) : Results.Json(payload, statusCode: 503);
@@ -371,7 +352,7 @@ app.MapGet("/api/health", async (
         {
             status = "Unhealthy",
             timestamp = DateTime.UtcNow,
-            error = ex.Message
+            error = app.Environment.IsDevelopment() ? ex.Message : "健康检查异常"
         }, statusCode: 503);
     }
 });
@@ -444,7 +425,7 @@ app.MapGet("/api/system/diagnostics/export", async (
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"导出架构诊断报告异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "导出架构诊断报告异常"), statusCode: 500);
     }
     finally
     {
@@ -494,7 +475,7 @@ app.MapGet("/api/system/maintenance/plan", async (
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"评估自适应维护计划异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "评估自适应维护计划异常"), statusCode: 500);
     }
 });
 
@@ -568,7 +549,7 @@ app.MapPost("/api/system/maintenance/execute", async (
     }
     catch (Exception ex)
     {
-        return Results.Problem(detail: $"执行自适应维护任务异常: {ex.Message}", statusCode: 500);
+        return Results.Problem(detail: SafeErr(ex, "执行自适应维护任务异常"), statusCode: 500);
     }
 });
 

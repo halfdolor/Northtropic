@@ -297,23 +297,30 @@ namespace Northtropic.Services
 
             if (!prerequisites.Any()) return result;
 
+            // 一次性轻量只读拉取该学员的答题记录与未消灭错题，消除 N+1 数据库往返，并通过 MatchCategory/MatchSubject 实现统一的双向及词元概念匹配
+            var allRecords = await dbContext.PracticeRecords
+                .AsNoTracking()
+                .Where(r => r.UserId == userId && r.Question != null && !string.IsNullOrEmpty(r.Question.Subject) && !string.IsNullOrEmpty(r.Question.Category))
+                .Select(r => new { r.IsCorrect, Subject = r.Question!.Subject, Category = r.Question!.Category })
+                .ToListAsync();
+
+            var allErrors = await dbContext.ErrorItems
+                .AsNoTracking()
+                .Where(e => e.UserId == userId && !e.IsMastered && e.Question != null && !string.IsNullOrEmpty(e.Question.Subject) && !string.IsNullOrEmpty(e.Question.Category))
+                .Select(e => new { Subject = e.Question!.Subject, Category = e.Question!.Category })
+                .ToListAsync();
+
             foreach (var req in prerequisites)
             {
-                // 获取学生在前置考点上的答题记录 (只读投影查询，消除大对象物化)
-                var reqCorrectList = await dbContext.PracticeRecords
-                    .AsNoTracking()
-                    .Where(r => r.UserId == userId && r.Question != null && (r.Question.Subject == req.PrerequisiteSubject || r.Question.Subject.Contains(req.PrerequisiteSubject)) && (r.Question.Category == req.PrerequisiteCategory || r.Question.Category.Contains(req.PrerequisiteCategory)))
-                    .Select(r => r.IsCorrect)
-                    .ToListAsync();
+                var reqRecords = allRecords
+                    .Where(r => MatchSubject(r.Subject, req.PrerequisiteSubject) && MatchCategory(r.Category, req.PrerequisiteCategory))
+                    .ToList();
 
-                // 获取学生在前置考点上的未消灭错题
-                int errorCount = await dbContext.ErrorItems
-                    .AsNoTracking()
-                    .Where(e => e.UserId == userId && !e.IsMastered && e.Question != null && (e.Question.Subject == req.PrerequisiteSubject || e.Question.Subject.Contains(req.PrerequisiteSubject)) && (e.Question.Category == req.PrerequisiteCategory || e.Question.Category.Contains(req.PrerequisiteCategory)))
-                    .CountAsync();
+                int errorCount = allErrors
+                    .Count(e => MatchSubject(e.Subject, req.PrerequisiteSubject) && MatchCategory(e.Category, req.PrerequisiteCategory));
 
-                int total = reqCorrectList.Count;
-                int correct = reqCorrectList.Count(c => c);
+                int total = reqRecords.Count;
+                int correct = reqRecords.Count(c => c.IsCorrect);
                 double accuracy = total > 0 ? (double)correct / total * 100.0 : 0.0;
 
                 // 若前置考点做题数少于3题、正确率低于70% 或 含有未消灭错题，判定为【前置考点薄弱】
@@ -366,26 +373,36 @@ namespace Northtropic.Services
 
             ComputeDepth(subject, category, 1);
 
+            // 一次性轻量只读拉取该学员的答题记录与未消灭错题，消除拓扑链遍历中的循环查询
+            var allRecords = await dbContext.PracticeRecords
+                .AsNoTracking()
+                .Where(r => r.UserId == userId && r.Question != null && !string.IsNullOrEmpty(r.Question.Subject) && !string.IsNullOrEmpty(r.Question.Category))
+                .Select(r => new { r.IsCorrect, Subject = r.Question!.Subject, Category = r.Question!.Category })
+                .ToListAsync();
+
+            var allErrors = await dbContext.ErrorItems
+                .AsNoTracking()
+                .Where(e => e.UserId == userId && !e.IsMastered && e.Question != null && !string.IsNullOrEmpty(e.Question.Subject) && !string.IsNullOrEmpty(e.Question.Category))
+                .Select(e => new { Subject = e.Question!.Subject, Category = e.Question!.Category })
+                .ToListAsync();
+
             foreach (var node in chain)
             {
-                var reqCorrectList = await dbContext.PracticeRecords
-                    .AsNoTracking()
-                    .Where(r => r.UserId == userId && r.Question != null && r.Question.Subject == node.PrerequisiteSubject && r.Question.Category == node.PrerequisiteCategory)
-                    .Select(r => r.IsCorrect)
-                    .ToListAsync();
+                var reqRecords = allRecords
+                    .Where(r => MatchSubject(r.Subject, node.PrerequisiteSubject) && MatchCategory(r.Category, node.PrerequisiteCategory))
+                    .ToList();
 
-                int errorCount = await dbContext.ErrorItems
-                    .AsNoTracking()
-                    .Where(e => e.UserId == userId && !e.IsMastered && e.Question != null && e.Question.Subject == node.PrerequisiteSubject && e.Question.Category == node.PrerequisiteCategory)
-                    .CountAsync();
+                int errorCount = allErrors
+                    .Count(e => MatchSubject(e.Subject, node.PrerequisiteSubject) && MatchCategory(e.Category, node.PrerequisiteCategory));
 
-                int total = reqCorrectList.Count;
-                int correct = reqCorrectList.Count(c => c);
+                int total = reqRecords.Count;
+                int correct = reqRecords.Count(c => c.IsCorrect);
                 double accuracy = total > 0 ? (double)correct / total * 100.0 : 0.0;
 
                 int depth = depthMap.GetValueOrDefault((node.PrerequisiteSubject, node.PrerequisiteCategory), 1);
 
-                if (total < 3 || accuracy < 70.0 || errorCount > 0)
+                // 真正的深层认知病灶必须有实际学情证据支撑：存在未消灭错题 或 有练习作答且正确率低于 70%
+                if (errorCount > 0 || (total > 0 && accuracy < 70.0))
                 {
                     weakCandidates.Add((node, depth, Math.Round(accuracy, 1), total, errorCount));
                 }

@@ -66,10 +66,9 @@ namespace Northtropic.Services
 
         public async Task<RewardResult> ProcessAnswerRewardAsync(bool isCorrect, int baseExp, int combo, int difficulty = 3, int timeTakenSeconds = 20, bool isHistoryWrong = false, Guid? targetUserId = null, AppDbContext? existingContext = null)
         {
-            var activeUser = await GetCurrentUserAsync();
             var effectiveUserId = targetUserId.HasValue && targetUserId.Value != Guid.Empty
                 ? targetUserId.Value
-                : activeUser.Id;
+                : (_userSessionService.CurrentUserId ?? (existingContext != null ? Guid.Empty : (await GetCurrentUserAsync()).Id));
 
             SemaphoreSlim? userLock = null;
             if (effectiveUserId != Guid.Empty)
@@ -100,7 +99,9 @@ namespace Northtropic.Services
                 }
                 if (user == null)
                 {
-                    user = effectiveUserId == Guid.Empty ? activeUser : new User { Id = effectiveUserId, Username = "临时用户", Role = UserRole.Student };
+                    user = effectiveUserId == Guid.Empty
+                        ? new User { Id = Guid.Empty, Username = "未登录用户", Role = UserRole.Student }
+                        : new User { Id = effectiveUserId, Username = "临时用户", Role = UserRole.Student };
                 }
 
                 var result = new RewardResult();

@@ -68,6 +68,9 @@ namespace Northtropic.Services
 
         // 前置知识图谱溯源预警 (Prerequisite Knowledge Tracing)
         public List<PrerequisiteTraceWarningDto> PrerequisiteWarnings { get; set; } = new List<PrerequisiteTraceWarningDto>();
+
+        // 多跳前置依赖森林深层病灶溯源与认知路径导航
+        public List<RootDeficiencyDiagnosisDto> RootDeficiencies { get; set; } = new List<RootDeficiencyDiagnosisDto>();
     }
 
     public interface IStudentEvolutionService
@@ -76,5 +79,6 @@ namespace Northtropic.Services
         Task<EvolutionDiagnosisReportDto> GenerateDiagnosisReportAsync(Guid userId, Guid? requestorUserId = null);
         Task<List<KnowledgePointMasteryDto>> GetPendingSpacedReviewNodesAsync(Guid userId, Guid? requestorUserId = null);
         Task<List<PrerequisiteTraceWarningDto>> TraceWeakPrerequisitesAsync(Guid userId, string subject, string category, Guid? requestorUserId = null);
+        Task<RootDeficiencyDiagnosisDto?> DiagnoseRootDeficiencyAsync(Guid userId, string subject, string category, Guid? requestorUserId = null);
     }
 }

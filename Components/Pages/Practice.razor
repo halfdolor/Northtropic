@@ -15,6 +15,7 @@
 @inject IErrorBookService ErrorBookService
 @inject IUserSessionService UserSessionService
 @inject ICurriculumConfigService CurriculumConfigService
+@inject IStudyPlanService StudyPlanService
 @implements IDisposable
 
 <PageTitle>刷题中心 - Northtropic</PageTitle>
@@ -90,6 +91,14 @@
                 {
                     <MudChip T="string" Color="Color.Warning" Size="Size.Small" Variant="Variant.Filled" Icon="@Icons.Material.Filled.LocalFireDepartment">
                         @_currentCombo 连胜
+                    </MudChip>
+                }
+                @if (_activePlanTask != null)
+                {
+                    <MudChip T="string" Color="@(_activePlanTask.IsCompleted ? Color.Success : Color.Tertiary)" Size="Size.Small" Variant="Variant.Filled" Icon="@(_activePlanTask.IsCompleted ? Icons.Material.Filled.Refresh : Icons.Material.Filled.TaskAlt)">
+                        @(_activePlanTask.IsCompleted 
+                            ? $"🎯 复习强化: {_activePlanTask.Title} (累计 {_activePlanTask.CompletedCount} 题 · {_activePlanTask.CurrentAccuracyRate:F0}%)" 
+                            : $"🎯 计划任务: {_activePlanTask.Title} ({_activePlanTask.CompletedCount}/{_activePlanTask.TargetCount} 题 · 当前 {_activePlanTask.CurrentAccuracyRate:F0}% / 目标 {_activePlanTask.TargetAccuracy:F0}%)")
                     </MudChip>
                 }
             </div>
@@ -391,6 +400,36 @@
         </div>
     }
 
+    @if (_activePlanTask != null)
+    {
+        <div class="pa-4 glass-card mb-4 no-print" style="border-left: 5px solid #3b82f6; background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(139, 92, 246, 0.12) 100%); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.15);">
+            <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <MudIcon Icon="@Icons.Material.Filled.SmartToy" Color="Color.Primary" Size="Size.Medium" />
+                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold" Style="color: #60a5fa;">
+                        🎯 提分自适应学习计划任务：《@_activePlanTask.Title》
+                    </MudText>
+                    <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">@_activePlanTask.Subject · @_activePlanTask.Category</MudChip>
+                    <MudChip T="string" Color="@(_activePlanTask.IsCompleted ? Color.Success : Color.Info)" Size="Size.Small" Variant="Variant.Filled">
+                        @(_activePlanTask.IsCompleted ? "已圆满达标 🎉" : $"题量进度: {_activePlanTask.CompletedCount} / {_activePlanTask.TargetCount} 题")
+                    </MudChip>
+                </div>
+                <div class="d-flex align-center gap-2">
+                    <span class="text-caption mud-text-secondary">目标正确率: @_activePlanTask.TargetAccuracy.ToString("F0")%</span>
+                    <MudChip T="string" Color="@(_activePlanTask.TaskType == StudyPlanTaskType.SpacedRepetition ? Color.Warning : Color.Primary)" Size="Size.Small" Variant="Variant.Outlined">
+                        @(_activePlanTask.TaskType == StudyPlanTaskType.SpacedRepetition ? "艾宾浩斯抗遗忘" : (_activePlanTask.TaskType == StudyPlanTaskType.WeaknessBreakthrough ? "薄弱考点攻坚" : "综合冲刺"))
+                    </MudChip>
+                </div>
+            </div>
+            <div class="d-flex align-center gap-3 mt-1">
+                <div class="flex-grow-1">
+                    <MudProgressLinear Color="@(_activePlanTask.IsCompleted ? Color.Success : Color.Primary)" Value="@_activePlanTask.TaskProgressPercent" Rounded="true" Style="height: 7px; border-radius: 4px;" />
+                </div>
+                <span class="text-caption font-weight-bold" style="color: #60a5fa;">@_activePlanTask.TaskProgressPercent%</span>
+            </div>
+        </div>
+    }
+
     @if (_loading)
     {
         <div class="d-flex justify-center my-12">
@@ -600,6 +639,43 @@
 
         var q = CurrentQuestion;
 
+        @if (_consecutiveWrongCount >= 2 && !IsCurrentQuestionSubmitted())
+        {
+            <div class="pa-3 mb-4 rounded-lg d-flex align-center justify-space-between flex-wrap gap-2 no-print" style="background: rgba(245, 158, 11, 0.12); border-left: 4px solid #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Color="Color.Warning" Size="Size.Small" />
+                    <MudText Typo="Typo.body2" Class="font-weight-medium" Color="Color.Warning">
+                        💡 遇到考点卡壳？别慌！点击【苏格拉底启发】让 AI 导师递进引导，或展开草稿纸演算推导！
+                    </MudText>
+                </div>
+                <div class="d-flex align-center gap-1">
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Psychology" OnClick="OpenAiTutorModal">
+                        召唤启发点拨
+                    </MudButton>
+                    @if (!_scratchpadOpen)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" StartIcon="@Icons.Material.Filled.Draw" OnClick="ToggleScratchpad">
+                            打开草稿纸
+                        </MudButton>
+                    }
+                </div>
+            </div>
+        }
+        else if (_currentCombo >= 3 && !IsCurrentQuestionSubmitted())
+        {
+            <div class="pa-2 px-3 mb-4 rounded-lg d-flex align-center justify-space-between flex-wrap gap-2 no-print" style="background: rgba(16, 185, 129, 0.12); border-left: 4px solid #10b981; border: 1px solid rgba(16, 185, 129, 0.25);">
+                <div class="d-flex align-center gap-2">
+                    <span style="font-size: 1.1rem;">🔥</span>
+                    <MudText Typo="Typo.caption" Class="font-weight-bold" Color="Color.Success">
+                        势如破竹！当前已连续答对 @_currentCombo 题，思路极佳！完成本轮后推荐向更高难度进阶！
+                    </MudText>
+                </div>
+                <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled" Style="font-size: 0.72rem; font-weight: 700;">
+                    状态火热 +@GetComboMultiplierText() 经验加成
+                </MudChip>
+            </div>
+        }
+
         <!-- 题目 Card (使用唯一 @key 强制每题重新创建 DOM，杜绝 KaTeX 缓存脏节点；支持全键盘极速答题) -->
         <div class="glass-card pa-6 mb-6 position-relative practice-math-container" @key="@($"qcard-{q.Id}-{_currentIndex}")" tabindex="0" @onkeydown="HandleGlobalPracticeKeyDown" style="outline: none;">
             <!-- 题目难度与标签 & 沉浸模式精简状态栏 -->
@@ -658,6 +734,35 @@
                     </div>
                 }
             </div>
+
+            <!-- 认知负荷与连续遇阻情绪关怀脚手架 (Cognitive Fatigue & Empathy Scaffolding) -->
+            @if (_consecutiveWrongCount >= 3 && !_submitted && !_paperSubmitted)
+            {
+                <div class="pa-3 mb-4 rounded-lg d-flex align-center justify-space-between flex-wrap gap-2" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(236, 72, 153, 0.12)); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px;">
+                    <div class="d-flex align-center gap-2">
+                        <span style="font-size: 1.3rem;">🧘</span>
+                        <div>
+                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold" Style="color: #f59e0b;">
+                                小北助手关怀提示：已连续 @_consecutiveWrongCount 题遇阻
+                            </MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                解题瓶颈是能力突破的必经之路。建议放慢审题节奏，先在草稿纸上勾画核心条件，或召唤 AI 导师启发思路。
+                            </MudText>
+                        </div>
+                    </div>
+                    <div class="d-flex align-center gap-2">
+                        @if (!_scratchpadOpen)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Info" Size="Size.Small" StartIcon="@Icons.Material.Filled.Draw" OnClick="ToggleScratchpad">
+                                展开草稿纸推导 (S)
+                            </MudButton>
+                        }
+                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Psychology" OnClick="OpenAiTutorModal">
+                            启发式破局引导
+                        </MudButton>
+                    </div>
+                </div>
+            }
 
             <!-- 题干 (使用独立 key 确保题干文本每次切题均精准重新渲染，支持响应式公式平滑滚动) -->
             <div class="mb-6 practice-math-container" @key="@($"stem-{q.Id}-{_currentIndex}")">
@@ -1675,6 +1780,33 @@
                 </MudText>
             </div>
 
+            <!-- 自适应学习计划任务推进反馈 -->
+            @if (!string.IsNullOrWhiteSpace(_sessionStudyPlanFeedback) || _activePlanTask != null)
+            {
+                <div class="pa-3 rounded-lg mb-2" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%); border: 1px solid rgba(16, 185, 129, 0.35);">
+                    <div class="d-flex align-center justify-space-between flex-wrap gap-2">
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.TaskAlt" Color="Color.Success" Size="Size.Small" />
+                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold" Color="Color.Success">
+                                🎯 自适应提分计划任务成果：@(_activePlanTask != null ? $"《{_activePlanTask.Title}》" : "")
+                            </MudText>
+                        </div>
+                        @if (_activePlanTask != null)
+                        {
+                            <MudChip T="string" Color="@(_activePlanTask.IsCompleted ? Color.Success : Color.Info)" Size="Size.Small" Variant="Variant.Filled">
+                                @(_activePlanTask.IsCompleted ? "本项任务已达标 🎉" : $"进度: {_activePlanTask.CompletedCount}/{_activePlanTask.TargetCount} 题 ({_activePlanTask.TaskProgressPercent}%)")
+                            </MudChip>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_sessionStudyPlanFeedback))
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1 font-weight-medium">
+                            @_sessionStudyPlanFeedback
+                        </MudText>
+                    }
+                </div>
+            }
+
             <!-- 本卷作答明细与解析回顾折叠面板 -->
             @if (_questions.Count > 0)
             {
@@ -1990,6 +2122,37 @@
                         🎉 完美通关 · 再来一组新题
                     </MudButton>
                 }
+                @if (_activePlanTask != null && _activePlanTask.IsCompleted)
+                {
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Warning" 
+                               StartIcon="@Icons.Material.Filled.RocketLaunch" 
+                               OnClick="EvolveNextAdaptivePlanAsync"
+                               Disabled="@_isEvolvingPlan"
+                               Class="font-weight-bold"
+                               Style="min-height: 42px; border-radius: 10px; font-size: 0.92rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);">
+                        @if (_isEvolvingPlan)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-1" />
+                            <span>AI 深度演进中...</span>
+                        }
+                        else
+                        {
+                            <span>🚀 演进下一代自适应计划</span>
+                        }
+                    </MudButton>
+                }
+                @if (_activePlanTask != null || !string.IsNullOrWhiteSpace(_sessionStudyPlanFeedback))
+                {
+                    <MudButton Variant="Variant.Outlined" 
+                               Color="Color.Success" 
+                               StartIcon="@Icons.Material.Filled.Analytics" 
+                               OnClick='() => NavigationManager.NavigateTo("/")'
+                               Class="font-weight-bold"
+                               Style="min-height: 42px; border-radius: 10px; font-size: 0.92rem; white-space: nowrap;">
+                        📈 查看提分复盘与经验
+                    </MudButton>
+                }
             </div>
 
             <!-- 第二行：学情导出、辅助导航与关闭 -->
@@ -2157,10 +2320,20 @@
     private HomeworkAssignment? _activeAssignment;
 
     [SupplyParameterFromQuery]
+    public string? PlanTaskId { get; set; }
+
+    private StudyPlanTask? _activePlanTask;
+    private string? _sessionStudyPlanFeedback;
+    private int _consecutiveWrongCount = 0;
+
+    [SupplyParameterFromQuery]
     public int? Count { get; set; }
 
     [SupplyParameterFromQuery]
     public int? Difficulty { get; set; }
+
+    [SupplyParameterFromQuery]
+    public bool? Scratchpad { get; set; }
 
     private bool _showShortcutHelpDialog = false;
     private readonly DialogOptions _shortcutDialogOptions = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
@@ -2395,6 +2568,72 @@
             return;
         }
 
+        // 如果关联了学习计划任务
+        if (!string.IsNullOrWhiteSpace(PlanTaskId) && Guid.TryParse(PlanTaskId, out var parsedPlanTaskId))
+        {
+            try
+            {
+                _activePlanTask = await StudyPlanService.GetPlanTaskByIdAsync(parsedPlanTaskId, _currentUser?.Id);
+                if (_activePlanTask != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(_activePlanTask.Subject))
+                    {
+                        if (!_subjects.Contains(_activePlanTask.Subject))
+                        {
+                            _subjects.Add(_activePlanTask.Subject);
+                        }
+                        _selectedSubject = _activePlanTask.Subject;
+                        RefreshCategoriesForSubject(_selectedSubject);
+                    }
+                    if (!string.IsNullOrWhiteSpace(_activePlanTask.Category) && _activePlanTask.Category != "全部分类" && _activePlanTask.Category != "全真综合")
+                    {
+                        if (!_categories.Contains(_activePlanTask.Category))
+                        {
+                            _categories.Add(_activePlanTask.Category);
+                        }
+                        _selectedCategory = _activePlanTask.Category;
+                    }
+                    int remaining = _activePlanTask.TargetCount - _activePlanTask.CompletedCount;
+                    _questionCount = remaining > 0 ? Math.Max(3, Math.Min(10, remaining)) : 5;
+                    _questionSourceMode = _activePlanTask.TaskType == StudyPlanTaskType.SpacedRepetition
+                        ? "⏰ 艾宾浩斯抗遗忘强化"
+                        : _activePlanTask.TaskType == StudyPlanTaskType.ErrorPurification
+                            ? "我的错题专练突破"
+                            : "🎯 智能自适应推题 (动态梯度)";
+
+                    if (_activePlanTask.Title.StartsWith("深层病灶根基筑底") || _activePlanTask.Title.StartsWith("前置筑底补漏") || _activePlanTask.Title.StartsWith("概念盲区深度拆解"))
+                    {
+                        if (_selectedDifficulty == 0)
+                        {
+                            _selectedDifficulty = 2;
+                        }
+                    }
+                    else if (_activePlanTask.Title.StartsWith("中考高阶压轴拔高冲刺"))
+                    {
+                        if (_selectedDifficulty == 0)
+                        {
+                            _selectedDifficulty = 4;
+                        }
+                    }
+
+                    if (_activePlanTask.Title.StartsWith("审题推导与草稿精练"))
+                    {
+                        _scratchpadOpen = true;
+                    }
+                    else if (_activePlanTask.Title.StartsWith("概念盲区深度拆解"))
+                    {
+                        _useSocraticMode = true;
+                    }
+
+                    Snackbar.Add($"🎯 已关联提分计划任务【{_activePlanTask.Title}】(目标 {_activePlanTask.TargetCount} 题，已完成 {_activePlanTask.CompletedCount} 题)，正在智能推题...", Severity.Success);
+                    await Task.Yield();
+                    await GenerateAiQuestionAsync();
+                    return;
+                }
+            }
+            catch { }
+        }
+
         // 如果传入了指定的题目 ID 集合 (如错题靶向突击)
         if (!string.IsNullOrWhiteSpace(QuestionIds))
         {
@@ -2433,7 +2672,7 @@
             }
         }
 
-        // 如果带有 sprint 冲关模式、spaced_review 艾宾浩斯复苏模式、mock 全真模考或指定了考点分类参数，自动触发专项出题
+        // 如果带有 sprint 冲关模式、spaced_review 艾宾浩斯复苏模式、socratic 苏格拉底启发模式、mock 全真模考或指定了考点分类参数，自动触发专项出题
         if (!string.IsNullOrWhiteSpace(Mode) && (Mode.Equals("sprint", StringComparison.OrdinalIgnoreCase) || Mode.Equals("spaced_review", StringComparison.OrdinalIgnoreCase)))
         {
             if (Mode.Equals("spaced_review", StringComparison.OrdinalIgnoreCase))
@@ -2446,6 +2685,12 @@
                 _questionSourceMode = "我的错题专练突破";
             }
 
+            await Task.Yield();
+            await GenerateAiQuestionAsync();
+        }
+        else if (!string.IsNullOrWhiteSpace(Mode) && Mode.Equals("socratic", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyPreset("socratic");
             await Task.Yield();
             await GenerateAiQuestionAsync();
         }
@@ -2463,10 +2708,16 @@
             await Task.Yield();
             await GenerateAiQuestionAsync();
         }
-        else if (!string.IsNullOrWhiteSpace(Category))
+        else if (!string.IsNullOrWhiteSpace(Category) || Count.HasValue || Difficulty.HasValue || Scratchpad == true)
         {
             await Task.Yield();
             await GenerateAiQuestionAsync();
+        }
+
+        if (Scratchpad == true)
+        {
+            _scratchpadOpen = true;
+            Snackbar.Add("📝 已自动为您开启手写演算草稿纸，做题时请在草稿纸上充分演算核算！", Severity.Info);
         }
     }
 
@@ -3206,7 +3457,7 @@
         try
         {
             int timeTaken = (int)(DateTime.Now - _startTime).TotalSeconds;
-            _lastResult = await PracticeService.SubmitAnswerAsync(CurrentQuestion, finalAnswer, timeTaken, _currentCombo);
+            _lastResult = await PracticeService.SubmitAnswerAsync(CurrentQuestion, finalAnswer, timeTaken, _currentCombo, planTaskId: _activePlanTask?.Id);
 
             if (!string.IsNullOrEmpty(_lastResult.Reward.InsufficientCoinsError))
             {
@@ -3230,6 +3481,7 @@
 
             if (_lastResult.IsCorrect)
             {
+                _consecutiveWrongCount = 0;
                 _sessionCorrectCount++;
                 _sessionEarnedExp += _lastResult.Reward.EarnedExp;
                 _sessionEarnedCoins += _lastResult.Reward.EarnedCoins;
@@ -3259,6 +3511,7 @@
             }
             else
             {
+                _consecutiveWrongCount++;
                 _sessionEarnedCoins += _lastResult.Reward.EarnedCoins;
 
                 if (_lastResult.Reward.ComboShieldUsed)
@@ -3284,7 +3537,30 @@
 
             if (!string.IsNullOrWhiteSpace(_lastResult.StudyPlanProgressFeedback))
             {
+                _sessionStudyPlanFeedback = _lastResult.StudyPlanProgressFeedback;
                 Snackbar.Add(_lastResult.StudyPlanProgressFeedback, Severity.Info);
+            }
+
+            if (_activePlanTask != null && _currentUser != null)
+            {
+                try
+                {
+                    bool wasCompletedBefore = _activePlanTask.IsCompleted;
+                    _activePlanTask = await StudyPlanService.GetPlanTaskByIdAsync(_activePlanTask.Id, _currentUser.Id);
+                    if (!wasCompletedBefore && _activePlanTask != null && _activePlanTask.IsCompleted)
+                    {
+                        Snackbar.Add($"🏆 太出色了！计划任务【{_activePlanTask.Title}】已达成达标指标！", Severity.Success);
+                        if (_currentUser.ConfettiEnabled)
+                        {
+                            await JSRuntime.InvokeVoidAsync("triggerConfetti");
+                        }
+                        if (_currentUser.SoundEffectsEnabled)
+                        {
+                            await JSRuntime.InvokeVoidAsync("playRewardAudio", "combo");
+                        }
+                    }
+                }
+                catch { }
             }
         }
         catch (Exception ex)
@@ -3389,7 +3665,7 @@
             }
 
             // 架构与性能优化：使用统一原子批处理提交整卷，杜绝数十次分散写库开销
-            var batchResult = await PracticeService.SubmitBatchPaperAsync(submissions, _currentCombo, _currentUser?.Id);
+            var batchResult = await PracticeService.SubmitBatchPaperAsync(submissions, _currentCombo, _currentUser?.Id, planTaskId: _activePlanTask?.Id);
 
             foreach (var kvp in batchResult.ItemResults)
             {
@@ -3415,6 +3691,21 @@
             }
 
             Snackbar.Add($"📑 试卷全卷提交完毕！共 {_questions.Count} 题，答对 {correctCount} 题", Severity.Success);
+
+            if (!string.IsNullOrWhiteSpace(batchResult.StudyPlanProgressFeedback))
+            {
+                _sessionStudyPlanFeedback = batchResult.StudyPlanProgressFeedback;
+                Snackbar.Add(batchResult.StudyPlanProgressFeedback, Severity.Success);
+            }
+
+            if (_activePlanTask != null && _currentUser != null)
+            {
+                try
+                {
+                    _activePlanTask = await StudyPlanService.GetPlanTaskByIdAsync(_activePlanTask.Id, _currentUser.Id);
+                }
+                catch { }
+            }
 
             if (!string.IsNullOrWhiteSpace(AssignmentId) && Guid.TryParse(AssignmentId, out var aId))
             {
@@ -3642,6 +3933,37 @@
     {
         _victoryDialogVisible = false;
         NavigationManager.NavigateTo("/error-book");
+    }
+
+    private bool _isEvolvingPlan = false;
+    private async Task EvolveNextAdaptivePlanAsync()
+    {
+        if (_currentUser == null || _isEvolvingPlan) return;
+        _isEvolvingPlan = true;
+        try
+        {
+            var result = await StudyPlanService.GenerateAdaptivePlanAsync(_currentUser.Id);
+            if (result != null)
+            {
+                Snackbar.Add($"🚀 恭喜！已结合您最新的答题数据演进【{result.Title}】自适应阶段计划！", Severity.Success);
+                _victoryDialogVisible = false;
+                NavigationManager.NavigateTo("/");
+            }
+            else
+            {
+                Snackbar.Add("自适应计划已处于最新健康状态！", Severity.Info);
+                NavigationManager.NavigateTo("/");
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"演进计划失败: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isEvolvingPlan = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task RestartPracticeSession()

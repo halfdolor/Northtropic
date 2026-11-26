@@ -61,6 +61,7 @@ namespace Northtropic.Services
         public int StrugglingCount { get; set; }
         public double AverageTimePerQuestionSeconds { get; set; }
         public string CognitivePaceAdvice { get; set; } = string.Empty;
+        public string? StudyPlanProgressFeedback { get; set; }
         public Dictionary<int, AnswerCheckResult> ItemResults { get; set; } = new();
     }
 
@@ -71,8 +72,8 @@ namespace Northtropic.Services
         Task<List<Question>> GetAdaptiveQuestionsAsync(Guid userId, string grade, string subject, string? category = null, int count = 5, int? difficulty = null);
         Task<List<Question>> GetDemoQuestionsAsync(int count = 5);
         Task<List<string>> GetCategoriesAsync(bool forceRefresh = false);
-        Task<AnswerCheckResult> SubmitAnswerAsync(Question activeQuestion, string userAnswer, int timeTakenSeconds, int currentCombo, Guid? targetUserId = null, System.Threading.CancellationToken cancellationToken = default);
-        Task<WholePaperSubmissionResult> SubmitBatchPaperAsync(List<(Question Question, string UserAnswer, int TimeTakenSeconds)> submissions, int initialCombo, Guid? targetUserId = null, System.Threading.CancellationToken cancellationToken = default);
+        Task<AnswerCheckResult> SubmitAnswerAsync(Question activeQuestion, string userAnswer, int timeTakenSeconds, int currentCombo, Guid? targetUserId = null, System.Threading.CancellationToken cancellationToken = default, Guid? planTaskId = null);
+        Task<WholePaperSubmissionResult> SubmitBatchPaperAsync(List<(Question Question, string UserAnswer, int TimeTakenSeconds)> submissions, int initialCombo, Guid? targetUserId = null, System.Threading.CancellationToken cancellationToken = default, Guid? planTaskId = null);
         Task<List<LlmGenerationLog>> GetLlmGenerationLogsAsync(Guid userId);
         Task<PracticeAnalyticsDto> GetPracticeAnalyticsAsync(Guid userId, string? subject = null, bool? isCorrect = null, Guid? requestorUserId = null);
         Task<bool> ToggleFavoriteAsync(Guid userId, Guid questionId, string? note = null);

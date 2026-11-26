@@ -9,8 +9,13 @@ namespace Northtropic.Tests
     public class FakeUserSessionService : IUserSessionService
     {
         public User? ActiveUser { get; set; }
-        public bool IsAuthenticated => ActiveUser != null;
-        public Guid? CurrentUserId => ActiveUser?.Id;
+        public bool IsAuthenticated => ActiveUser != null || _currentUserId.HasValue;
+        private Guid? _currentUserId;
+        public Guid? CurrentUserId
+        {
+            get => _currentUserId ?? ActiveUser?.Id;
+            set => _currentUserId = value;
+        }
         public DateTime LastActivityTime { get; set; } = DateTime.Now;
 #pragma warning disable CS0067
         public event Action? OnUserChanged;

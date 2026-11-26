@@ -5,6 +5,9 @@ namespace Northtropic.Data
 {
     public class AppDbContext : DbContext
     {
+        // 种子数据使用固定静态时间，避免 EF 模型因 DateTime.Now 每次变化而产生不一致
+        private static readonly DateTime SeedTime = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
         }
@@ -101,7 +104,7 @@ namespace Northtropic.Data
                     Exp = 450,
                     Coins = 500,
                     CurrentStreak = 7,
-                    LastStudyDate = DateTime.Now,
+                    LastStudyDate = SeedTime,
                     MaxCombo = 10,
                     TotalAnswered = 50,
                     TotalCorrect = 45,
@@ -122,7 +125,7 @@ namespace Northtropic.Data
                     Exp = 200,
                     Coins = 300,
                     CurrentStreak = 4,
-                    LastStudyDate = DateTime.Now,
+                    LastStudyDate = SeedTime,
                     MaxCombo = 6,
                     TotalAnswered = 30,
                     TotalCorrect = 25,
@@ -143,7 +146,7 @@ namespace Northtropic.Data
                     Exp = 320,
                     Coins = 400,
                     CurrentStreak = 5,
-                    LastStudyDate = DateTime.Now,
+                    LastStudyDate = SeedTime,
                     MaxCombo = 8,
                     TotalAnswered = 40,
                     TotalCorrect = 36,
@@ -164,7 +167,7 @@ namespace Northtropic.Data
                     Exp = 120,
                     Coins = 150,
                     CurrentStreak = 3,
-                    LastStudyDate = DateTime.Now,
+                    LastStudyDate = SeedTime,
                     MaxCombo = 5,
                     TotalAnswered = 20,
                     TotalCorrect = 16,
@@ -184,7 +187,7 @@ namespace Northtropic.Data
                     ParentUserId = parentId,
                     StudentUserId = studentId,
                     RelationType = "监护人",
-                    CreatedAt = DateTime.Now
+                    CreatedAt = SeedTime
                 }
             );
         }

@@ -29,6 +29,9 @@ namespace Northtropic.Tests
 
             public Task<List<PrerequisiteTraceWarningDto>> TraceWeakPrerequisitesAsync(Guid userId, string subject, string category, Guid? requestorUserId = null)
                 => Task.FromResult(new List<PrerequisiteTraceWarningDto>());
+
+            public Task<RootDeficiencyDiagnosisDto?> DiagnoseRootDeficiencyAsync(Guid userId, string subject, string category, Guid? requestorUserId = null)
+                => Task.FromResult<RootDeficiencyDiagnosisDto?>(null);
         }
 
         public ArchitectAndUxZenithEvolutionTests()

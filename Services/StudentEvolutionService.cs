@@ -209,7 +209,7 @@ namespace Northtropic.Services
 
             var user = await ctx.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
             var masteryList = await GetMasteryOverviewAsync(userId, requestorUserId: requestorUserId);
-            var errors = await ctx.ErrorItems.AsNoTracking().Where(e => e.UserId == userId).ToListAsync();
+            var errors = await ctx.ErrorItems.AsNoTracking().Include(e => e.Question).Where(e => e.UserId == userId).ToListAsync();
 
             var practiced = masteryList.Where(m => m.TotalAnswered > 0).ToList();
             double overallAccuracy = practiced.Count > 0 ? practiced.Average(m => m.AccuracyRate) : 0.0;
@@ -242,6 +242,18 @@ namespace Northtropic.Services
                 .Take(4)
                 .Select(m => $"{m.Subject}-{m.Category}")
                 .ToList();
+
+            // 若尚未统计掌握度或全部掌握度偏高，但存在未攻克错题时，自动兜底将错题最多的考点纳入薄弱攻坚诊断
+            if (report.TopWeakCategories.Count == 0 && errors.Any(e => !e.IsMastered))
+            {
+                report.TopWeakCategories = errors
+                    .Where(e => !e.IsMastered && e.Question != null && !string.IsNullOrWhiteSpace(e.Question.Subject) && !string.IsNullOrWhiteSpace(e.Question.Category))
+                    .GroupBy(e => $"{e.Question!.Subject}-{e.Question!.Category}")
+                    .OrderByDescending(g => g.Count())
+                    .Take(4)
+                    .Select(g => g.Key)
+                    .ToList();
+            }
 
             // 错因归因统计
             foreach (var err in errors)
@@ -345,7 +357,7 @@ namespace Northtropic.Services
                 report.WeeklyProgressSummary = $"📈 **真实能力跨越轨迹**：近 7 天做题正确率变动 **{(report.WeeklyAccuracyDelta >= 0 ? "+" : "")}{report.WeeklyAccuracyDelta}%**，平均单题解题提速 **{report.SpeedImprovementSeconds} 秒**！当前有 **{report.PendingSpacedReviewCount} 个考点** 处于艾宾浩斯最佳复习巩固窗口。";
             }
 
-            // 针对待突破弱项考点，进行前置知识图谱溯源评估
+            // 针对待突破弱项考点，进行前置知识图谱溯源评估与多跳深层病灶定位
             foreach (var weakCat in report.TopWeakCategories)
             {
                 var firstDash = weakCat.IndexOf('-');
@@ -355,6 +367,12 @@ namespace Northtropic.Services
                     var categoryPart = weakCat.Substring(firstDash + 1);
                     var warnings = await PrerequisiteKnowledgeGraph.TraceWeakPrerequisitesAsync(userId, subjectPart, categoryPart, ctx);
                     report.PrerequisiteWarnings.AddRange(warnings);
+
+                    var rootDeficiency = await PrerequisiteKnowledgeGraph.DiagnoseRootDeficiencyAsync(userId, subjectPart, categoryPart, ctx);
+                    if (rootDeficiency != null && !report.RootDeficiencies.Any(r => r.RootSubject == rootDeficiency.RootSubject && r.RootCategory == rootDeficiency.RootCategory))
+                    {
+                        report.RootDeficiencies.Add(rootDeficiency);
+                    }
                 }
             }
 
@@ -422,6 +440,20 @@ namespace Northtropic.Services
                 }
             }
             return await PrerequisiteKnowledgeGraph.TraceWeakPrerequisitesAsync(userId, subject, category, dbScope.Context);
+        }
+
+        public async Task<RootDeficiencyDiagnosisDto?> DiagnoseRootDeficiencyAsync(Guid userId, string subject, string category, Guid? requestorUserId = null)
+        {
+            await using var dbScope = await CreateDbScopeAsync();
+            if (requestorUserId.HasValue && requestorUserId.Value != Guid.Empty && requestorUserId.Value != userId)
+            {
+                var isAuthorized = await IsAuthorizedToAccessStudentAsync(requestorUserId.Value, userId, dbScope.Context);
+                if (!isAuthorized)
+                {
+                    return null;
+                }
+            }
+            return await PrerequisiteKnowledgeGraph.DiagnoseRootDeficiencyAsync(userId, subject, category, dbScope.Context);
         }
 
         private async Task<string> CallLlmDiagnosisAdviceAsync(User user, EvolutionDiagnosisReportDto report, List<KnowledgePointMasteryDto> practiced)

@@ -2524,9 +2524,9 @@
                     (MarkupString)$"<b>执行状态：</b>成功<br/>" +
                                    $"<b>执行耗时：</b>{res.ElapsedMilliseconds:F1} ms<br/>" +
                                    $"<b>释放空间：</b>{res.BytesReclaimed} 字节<br/>" +
-                                   $"<b>PRAGMA analyze (直方图)：</b>{res.AnalyzeStatus}<br/>" +
-                                   $"<b>PRAGMA optimize (自愈)：</b>{res.OptimizeStatus}<br/>" +
-                                   $"<b>WAL Checkpoint (日志截断)：</b>{res.CheckpointStatus}<br/>" +
+                                   $"<b>PRAGMA analyze (直方图)：</b>{System.Net.WebUtility.HtmlEncode(res.AnalyzeStatus)}<br/>" +
+                                   $"<b>PRAGMA optimize (自愈)：</b>{System.Net.WebUtility.HtmlEncode(res.OptimizeStatus)}<br/>" +
+                                   $"<b>WAL Checkpoint (日志截断)：</b>{System.Net.WebUtility.HtmlEncode(res.CheckpointStatus)}<br/>" +
                                    $"<b>自愈后查询延迟：</b>{res.DatabaseLatencyMs:F2} ms",
                     yesText: "确定");
             }
@@ -2573,12 +2573,12 @@
             bool isIntegrityHealthy = integrityStatus.Equals("ok", StringComparison.OrdinalIgnoreCase);
 
             string reportHtml = $"<b>🚀 全维体检与自愈优化执行报告：</b><br/><br/>" +
-                                $"• <b>物理 B-Tree 完整性：</b><span style='color: {(isIntegrityHealthy ? "#10b981" : "#ef4444")}; font-weight: bold;'>{integrityStatus}</span><br/>" +
-                                $"• <b>外键关系完整性：</b><span style='color: {(isFkHealthy ? "#10b981" : "#ef4444")}; font-weight: bold;'>{fkStatus}</span><br/>" +
+                                $"• <b>物理 B-Tree 完整性：</b><span style='color: {(isIntegrityHealthy ? "#10b981" : "#ef4444")}; font-weight: bold;'>{System.Net.WebUtility.HtmlEncode(integrityStatus)}</span><br/>" +
+                                $"• <b>外键关系完整性：</b><span style='color: {(isFkHealthy ? "#10b981" : "#ef4444")}; font-weight: bold;'>{System.Net.WebUtility.HtmlEncode(fkStatus)}</span><br/>" +
                                 $"• <b>数据拓扑与领域自愈：</b><span style='color: #10b981; font-weight: bold;'>清理 {purgedCount} 条孤儿记录 | 自愈 {healedInvariantsCount} 项领域不变量 (当前 {_dataIntegrityAudit.TotalIssuesCount} 异常)</span><br/>" +
-                                $"• <b>查询计划统计分析 (ANALYZE)：</b><span style='color: #10b981; font-weight: bold;'>{optRes.AnalyzeStatus}</span><br/>" +
-                                $"• <b>查询计划自愈 (OPTIMIZE)：</b><span style='color: #10b981; font-weight: bold;'>{optRes.OptimizeStatus}</span><br/>" +
-                                $"• <b>WAL 日志截断归档：</b><span style='color: #10b981; font-weight: bold;'>{optRes.CheckpointStatus}</span><br/>" +
+                                $"• <b>查询计划统计分析 (ANALYZE)：</b><span style='color: #10b981; font-weight: bold;'>{System.Net.WebUtility.HtmlEncode(optRes.AnalyzeStatus)}</span><br/>" +
+                                $"• <b>查询计划自愈 (OPTIMIZE)：</b><span style='color: #10b981; font-weight: bold;'>{System.Net.WebUtility.HtmlEncode(optRes.OptimizeStatus)}</span><br/>" +
+                                $"• <b>WAL 日志截断归档：</b><span style='color: #10b981; font-weight: bold;'>{System.Net.WebUtility.HtmlEncode(optRes.CheckpointStatus)}</span><br/>" +
                                 $"• <b>瞬时收敛释放空间：</b>{optRes.BytesReclaimed} 字节<br/>" +
                                 $"• <b>综合架构健康评分：</b><span style='color: #10b981; font-weight: bold;'>{_healthDto.HealthScore} 分 ({_healthDto.HealthRating})</span><br/>" +
                                 $"• <b>自愈后微秒级时延：</b><span style='color: #10b981; font-weight: bold;'>{_healthDto.DatabaseLatencyMs:F2} ms</span>";
@@ -3032,7 +3032,7 @@
     {
         bool? confirmed = await DialogService.ShowMessageBox(
             "🗑️ 删除学科确认",
-            (MarkupString)$"确定要在【{config.Grade}】中永久删除【{config.Subject}】学科及其配置的专题考点吗？",
+            (MarkupString)$"确定要在【{System.Net.WebUtility.HtmlEncode(config.Grade)}】中永久删除【{System.Net.WebUtility.HtmlEncode(config.Subject)}】学科及其配置的专题考点吗？",
             yesText: "确认删除", cancelText: "取消");
 
         if (confirmed == true)
