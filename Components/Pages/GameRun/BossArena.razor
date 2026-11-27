@@ -1,0 +1,841 @@
+@page "/arena"
+@page "/arena/{RunId:guid}"
+@using Northtropic.Models.GameRun
+@using Northtropic.Services.GameRun
+@implements IDisposable
+@inject IBossRunService BossRunService
+@inject IGamificationService GamificationService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>极境突围 - Northtropic</PageTitle>
+
+<div class="obs-terminal" tabindex="0" @ref="_root" @onkeydown="OnKeyDownAsync">
+    @if (_loading)
+    {
+        <div class="obs-dim">正在接入观测站终端……</div>
+    }
+    else if (_userId == Guid.Empty)
+    {
+        <h2 class="obs-title">极境突围</h2>
+        <p class="obs-dim">请先登录后再进入观测站。</p>
+    }
+    else if (RunId == null)
+    {
+        @* ===================== 大厅：任务选择 / 协议图鉴 ===================== *@
+        <div class="obs-row" style="align-items: flex-start; gap: 20px;">
+            <div class="obs-navigator">
+                <img src="@(_dashboard?.NavigatorImagePath ?? "/assets/ip/navigators/vega_idle.jpg")" alt="Vega" onerror="this.style.display='none'" />
+            </div>
+            <div style="flex: 1; min-width: 260px;">
+                <h2 class="obs-title">极境突围 · 北回归线观测站</h2>
+                <div class="obs-sub">NORTHTROPIC OBSERVATORY · 战术终端</div>
+                <div class="obs-speech" style="margin-top: 12px;">
+                    <strong>Vega</strong>：@(_dashboard?.NavigatorLine ?? "观测站待命。")
+                </div>
+                <div class="obs-row" style="margin-top: 12px;">
+                    <span class="obs-chip amber">算力点 @(_dashboard?.Credits ?? 0)</span>
+                    <span class="obs-chip violet">星尘 @(_dashboard?.StarDust ?? 0)</span>
+                    <span class="obs-chip">连胜 @(_dashboard?.Streak ?? 0) 天</span>
+                    @if ((_dashboard?.UnmasteredErrors ?? 0) > 0)
+                    {
+                        <span class="obs-chip red">未净化裂隙 @(_dashboard?.UnmasteredErrors)</span>
+                    }
+                </div>
+                @if (_dashboard?.ActiveRun != null)
+                {
+                    <div class="obs-panel" style="margin-top: 14px; border-color: rgba(251, 191, 36, 0.5);">
+                        <div class="obs-row" style="justify-content: space-between;">
+                            <div>
+                                <div class="obs-sub">未完成的突围</div>
+                                <div style="font-weight: 800;">@_dashboard.ActiveRun.BossName · @_dashboard.ActiveRun.Category</div>
+                                <div class="obs-dim" style="font-size: 0.82rem;">进度 @_dashboard.ActiveRun.CurrentTurn / @_dashboard.ActiveRun.TotalTurns · Boss HP @_dashboard.ActiveRun.BossHp</div>
+                            </div>
+                            <div class="obs-row">
+                                <button class="obs-btn primary" @onclick="ResumeRunAsync">继续突围</button>
+                                <button class="obs-btn ghost" @onclick="AbandonActiveAsync">放弃重置</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="obs-row" style="margin: 22px 0 12px;">
+            <h3 class="obs-title" style="font-size: 1.1rem;">选择突围目标</h3>
+            <button class="obs-btn @(string.IsNullOrEmpty(_subjectFilter) ? "primary" : "ghost")" @onclick='() => SetFilter("")'>全部</button>
+            @foreach (var s in Subjects)
+            {
+                var subj = s;
+                <button class="obs-btn @(_subjectFilter == subj ? "primary" : "ghost")" @onclick="() => SetFilter(subj)">@subj</button>
+            }
+        </div>
+
+        @if (!VisibleMissions.Any())
+        {
+            <div class="obs-panel obs-dim">题库中暂无可用于突围的客观题，请先录入或导入题目后再来。</div>
+        }
+        <div class="obs-grid">
+            @foreach (var m in VisibleMissions)
+            {
+                var mission = m;
+                <div class="obs-panel" style="@(mission.IsRiftPurge ? "border-color: rgba(248, 113, 113, 0.6);" : "")">
+                    <div class="obs-row" style="flex-wrap: nowrap;">
+                        <img class="obs-boss-img" src="@mission.BossImagePath" alt="@mission.BossName" onerror="this.style.display='none'" />
+                        <div style="flex: 1; min-width: 0;">
+                            <div class="obs-sub">@mission.Subject · @(mission.IsRiftPurge ? "错题裂隙清剿" : "专题突围")</div>
+                            <div style="font-weight: 800; line-height: 1.35; word-break: break-all;">@mission.Category</div>
+                            <div class="obs-dim" style="font-size: 0.8rem; margin-top: 2px;">Boss：@mission.BossName</div>
+                        </div>
+                    </div>
+                    <div class="obs-row" style="margin-top: 10px; gap: 6px;">
+                        <span class="obs-chip">@mission.QuestionCount 题</span>
+                        <span class="obs-chip">约 @mission.EstimatedMinutes 分钟</span>
+                        @if (mission.UnmasteredErrors > 0)
+                        {
+                            <span class="obs-chip red">未净化 @mission.UnmasteredErrors</span>
+                        }
+                        @if (mission.StarDustBonusPercent > 0)
+                        {
+                            <span class="obs-chip violet">星尘 +@(mission.StarDustBonusPercent)%</span>
+                        }
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <button class="obs-btn primary" disabled="@_busy" @onclick="() => StartMissionAsync(mission)">发起突围</button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="obs-row" style="margin: 28px 0 12px;">
+            <h3 class="obs-title" style="font-size: 1.1rem;">战术协议图鉴</h3>
+            <span class="obs-dim" style="font-size: 0.82rem;">默认协议开局即可抽取；高阶协议用星尘解锁</span>
+        </div>
+        <div class="obs-grid">
+            @foreach (var entry in _codex)
+            {
+                var e = entry;
+                <div class="obs-tcard @(e.Unlocked ? "" : "locked") rarity-@((int)e.Card.Rarity)" style="--card-accent: @e.Card.AccentHex; cursor: default;">
+                    <div class="glyph">@e.Card.IconGlyph</div>
+                    <div class="name">@e.Card.Name</div>
+                    <div class="tag">@e.Card.CategoryName · @e.Card.RarityName · @e.Card.ExamSkillTag</div>
+                    <div class="summary">@e.Card.Summary</div>
+                    <div style="margin-top: 10px;">
+                        @if (e.Unlocked)
+                        {
+                            <span class="obs-chip">已解锁</span>
+                        }
+                        else
+                        {
+                            <button class="obs-btn" disabled="@(_busy || (_dashboard?.StarDust ?? 0) < e.Card.UnlockCostStarDust)" @onclick="() => UnlockAsync(e.Card.Code)">
+                                解锁 · @e.Card.UnlockCostStarDust 星尘
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (_state == null)
+    {
+        <h2 class="obs-title">未找到该对局</h2>
+        <p class="obs-dim">对局不存在，或不属于当前账号。</p>
+        <button class="obs-btn primary" @onclick="BackToLobby">返回观测站</button>
+    }
+    else
+    {
+        @* ===================== 对局 HUD ===================== *@
+        <div class="obs-panel" style="margin-bottom: 14px;">
+            <div class="obs-row" style="flex-wrap: nowrap; align-items: flex-start;">
+                <img class="obs-boss-img lg" src="@_state.BossImagePath" alt="@_state.BossName" onerror="this.style.display='none'" />
+                <div style="flex: 1; min-width: 0;">
+                    <div class="obs-row" style="justify-content: space-between;">
+                        <div>
+                            <div class="obs-sub">@_state.Subject · @(_state.Mode == GameRunMode.RiftPurge ? "错题裂隙清剿" : "专题突围") · @_state.Category</div>
+                            <div style="font-weight: 800; font-size: 1.15rem;">@_state.BossName</div>
+                        </div>
+                        <div class="obs-dim" style="font-size: 0.85rem;">HP @_state.BossHp / @_state.BossMaxHp</div>
+                    </div>
+                    <div class="obs-hp-track" style="margin-top: 6px;">
+                        <div class="obs-hp-fill @(_hit ? "hit" : "")" style="width: @(BossHpPercent)%;"></div>
+                    </div>
+                    <div class="obs-row" style="margin-top: 12px; gap: 16px;">
+                        <div class="obs-row" style="gap: 8px;">
+                            <span class="obs-sub">护盾</span>
+                            <span class="obs-shields">
+                                @for (int i = 0; i < _state.PlayerMaxHp; i++)
+                                {
+                                    <span class="obs-shield @(i < _state.PlayerHp ? "" : "lost")"></span>
+                                }
+                            </span>
+                        </div>
+                        <div class="obs-row" style="gap: 8px;">
+                            <span class="obs-sub">超频</span>
+                            <span class="obs-oc-track">
+                                @for (int i = 0; i < 3; i++)
+                                {
+                                    <span class="obs-oc-cell @(i < _state.OverclockCharge ? "on" : "") @(_state.OverclockCharge >= 3 ? "full" : "")"></span>
+                                }
+                            </span>
+                        </div>
+                        <span class="obs-chip">连击 @_state.CurrentCombo</span>
+                        <span class="obs-chip">回合 @(Math.Min(_state.CurrentTurn + 1, _state.TotalTurns)) / @_state.TotalTurns</span>
+                        @if (_state.AllInBetActive)
+                        {
+                            <span class="obs-chip amber">孤注一掷</span>
+                        }
+                    </div>
+                    @if (_state.ActiveCards.Count > 0)
+                    {
+                        <div class="obs-row" style="margin-top: 10px; gap: 6px;">
+                            @foreach (var c in _state.ActiveCards)
+                            {
+                                <span class="obs-chip" style="border-color: @c.AccentHex;" title="@c.Summary">@c.IconGlyph @c.Name</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (_resolution != null)
+        {
+            @* ===================== 回合反馈 ===================== *@
+            <div class="obs-feedback @(_resolution.IsCorrect ? "ok" : "bad")">
+                <div class="obs-row" style="justify-content: space-between;">
+                    <strong style="font-size: 1.1rem;">@(_resolution.SecondChanceAvailable ? "复盘再战" : (_resolution.IsCorrect ? "命中" : "判定失误"))</strong>
+                    <div class="obs-row" style="gap: 6px;">
+                        @if (_resolution.Damage > 0)
+                        {
+                            <span class="obs-chip">伤害 -@_resolution.Damage</span>
+                        }
+                        @if (_resolution.OverclockCrit)
+                        {
+                            <span class="obs-chip violet">超频暴击 ×1.5</span>
+                        }
+                        @if (_resolution.ShieldBlocked)
+                        {
+                            <span class="obs-chip">护盾格挡</span>
+                        }
+                        @if (_resolution.ShieldLost)
+                        {
+                            <span class="obs-chip red">护盾 -1</span>
+                        }
+                        @if (_resolution.ShieldRepaired)
+                        {
+                            <span class="obs-chip">护盾修复 +1</span>
+                        }
+                        @if (_resolution.TurnStarDust > 0)
+                        {
+                            <span class="obs-chip violet">星尘 +@_resolution.TurnStarDust</span>
+                        }
+                    </div>
+                </div>
+                <div style="margin-top: 8px;">@_resolution.Message</div>
+                @if (!_resolution.SecondChanceAvailable)
+                {
+                    <div class="obs-q-area" style="margin-top: 10px;">
+                        <div class="obs-sub">标准答案</div>
+                        <div style="white-space: pre-wrap;">@_resolution.StandardAnswer</div>
+                        @if (!string.IsNullOrWhiteSpace(_resolution.Analysis))
+                        {
+                            <div class="obs-sub" style="margin-top: 8px;">解析</div>
+                            <div style="white-space: pre-wrap; line-height: 1.65;">@_resolution.Analysis</div>
+                        }
+                    </div>
+                }
+                <div style="margin-top: 14px;">
+                    <button class="obs-btn primary" @onclick="ContinueAsync">@ContinueLabel <span class="obs-dim">(Enter)</span></button>
+                </div>
+            </div>
+        }
+        else if (_state.Status == GameRunStatus.InitialDraft || _state.Status == GameRunStatus.MidRunDraft)
+        {
+            @* ===================== 战术协议三选一 ===================== *@
+            <div class="obs-row" style="margin-bottom: 10px; justify-content: space-between;">
+                <h3 class="obs-title" style="font-size: 1.1rem;">
+                    @(_state.Status == GameRunStatus.InitialDraft ? "开局战术协议" : "局中战术协议") · 三选一
+                </h3>
+                <span class="obs-dim" style="font-size: 0.82rem;">按键盘 1 / 2 / 3 快速选择</span>
+            </div>
+            <div class="obs-card-row">
+                @for (int i = 0; i < _state.DraftOptions.Count; i++)
+                {
+                    var card = _state.DraftOptions[i];
+                    var idx = i;
+                    <button class="obs-tcard rarity-@((int)card.Rarity)" style="--card-accent: @card.AccentHex;" disabled="@_busy" @onclick="() => PickCardAsync(card.Code)">
+                        <span class="hotkey">@(idx + 1)</span>
+                        <div class="glyph">@card.IconGlyph</div>
+                        <div class="name">@card.Name</div>
+                        <div class="tag">@card.CategoryName · @card.RarityName · @card.ExamSkillTag</div>
+                        <div class="summary">@card.Summary</div>
+                    </button>
+                }
+            </div>
+        }
+        else if (_state.Status == GameRunStatus.InProgress && _state.CurrentQuestion != null)
+        {
+            @* ===================== 答题战斗 ===================== *@
+            var q = _state.CurrentQuestion;
+            <div class="obs-row" style="align-items: flex-start; flex-wrap: nowrap; gap: 16px;">
+                <div class="obs-navigator sm slide-in d-none d-md-block">
+                    <img src="@_state.NavigatorImagePath" alt="Vega" onerror="this.style.display='none'" />
+                </div>
+                <div style="flex: 1; min-width: 0;">
+                    <div class="obs-panel obs-q-area">
+                        <div class="obs-row" style="justify-content: space-between; margin-bottom: 10px;">
+                            <div class="obs-row" style="gap: 6px;">
+                                <span class="obs-chip">@q.TypeName</span>
+                                <span class="obs-chip amber">难度 @q.Difficulty</span>
+                                @if (_state.NextTurnSnipeActive)
+                                {
+                                    <span class="obs-chip red">高压狙击 ×2</span>
+                                }
+                            </div>
+                            <div class="obs-row" style="gap: 6px;">
+                                @if (_state.NextTurnTimeLimitSeconds > 0)
+                                {
+                                    var left = _state.NextTurnTimeLimitSeconds - ElapsedSeconds;
+                                    <span class="obs-chip @(left >= 0 ? "" : "red")">限时 @(Math.Max(0, left))s</span>
+                                }
+                                @if (CalmRemaining > 0)
+                                {
+                                    <span class="obs-chip violet">审题冷却 @CalmRemaining s</span>
+                                }
+                                <span class="obs-chip">用时 @ElapsedSeconds s</span>
+                            </div>
+                        </div>
+
+                        <div class="obs-q-stem">@q.Stem</div>
+
+                        <div style="margin-top: 16px;">
+                            @if (q.Type == QuestionType.FillInBlank)
+                            {
+                                <input class="obs-input" placeholder="输入你的答案…" @bind-value="_fillAnswer" @bind-value:event="oninput" />
+                            }
+                            else
+                            {
+                                @for (int i = 0; i < q.Options.Count; i++)
+                                {
+                                    var oi = i;
+                                    bool dis = _disabledOpts.Contains(oi);
+                                    bool sel = _selected.Contains(oi);
+                                    <button class="obs-opt @(sel ? "selected" : "") @(dis ? "disabled" : "")" disabled="@dis" @onclick="() => ToggleOption(oi)">
+                                        <span class="obs-dim" style="font-weight: 800; min-width: 18px;">@(oi + 1)</span>
+                                        <span>@q.Options[oi]</span>
+                                    </button>
+                                }
+                                @if (q.Type == QuestionType.MultipleChoice)
+                                {
+                                    <div class="obs-dim" style="font-size: 0.8rem;">多选题：可选择多个选项</div>
+                                }
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(_hintText))
+                        {
+                            <div class="obs-hint-box" style="margin-top: 12px;">@_hintText</div>
+                        }
+
+                        <div class="obs-row" style="margin-top: 16px; justify-content: space-between;">
+                            <div class="obs-row" style="gap: 8px;">
+                                @if (_state.SocratesCharges > 0)
+                                {
+                                    <button class="obs-btn" disabled="@_busy" @onclick='() => UseSupportAsync("socrates")'>☍ 苏格拉底链路 ×@_state.SocratesCharges</button>
+                                }
+                                @if (_state.RadarCharges > 0)
+                                {
+                                    <button class="obs-btn" disabled="@_busy" @onclick='() => UseSupportAsync("radar")'>⊘ 干扰排除 ×@_state.RadarCharges</button>
+                                }
+                                @if (_state.SecondChanceCharges > 0)
+                                {
+                                    <span class="obs-chip">↺ 复盘再战 ×@_state.SecondChanceCharges</span>
+                                }
+                                @if (_state.AegisShieldCharges > 0)
+                                {
+                                    <span class="obs-chip">⛨ 偏导盾 ×@_state.AegisShieldCharges</span>
+                                }
+                            </div>
+                            <div class="obs-row" style="gap: 8px;">
+                                <button class="obs-btn ghost" disabled="@_busy" @onclick="AbandonCurrentAsync">放弃突围</button>
+                                <button class="obs-btn primary" disabled="@(_busy || CalmRemaining > 0 || !HasAnswer)" @onclick="SubmitAsync">提交作答 <span class="obs-dim">(Enter)</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (_state.Status == GameRunStatus.Victory)
+        {
+            @* ===================== 通关结算 ===================== *@
+            <div class="obs-panel" style="text-align: center;">
+                <div class="obs-row" style="justify-content: center; align-items: center; gap: 24px;">
+                    <div class="obs-navigator">
+                        <img src="/assets/ip/navigators/vega_victory.jpg" alt="Vega" onerror="this.style.display='none'" />
+                    </div>
+                    <div style="text-align: left;">
+                        <div class="obs-sub">突围成功 · @_state.BossName 已被击破</div>
+                        <div class="obs-grade">@_state.Grade</div>
+                        <div class="obs-row" style="gap: 6px; margin-top: 4px;">
+                            <span class="obs-chip">命中 @_state.CorrectCount / @_state.TotalTurns</span>
+                            <span class="obs-chip">最高连击 @_state.MaxCombo</span>
+                            <span class="obs-chip">剩余护盾 @_state.PlayerHp / @_state.PlayerMaxHp</span>
+                        </div>
+                    </div>
+                    <div>
+                        <img class="obs-vault tier-@((int)_state.VaultTier)" src="@VaultImage" alt="加密宝箱" @onclick="ClaimVaultAsync" />
+                        <div class="obs-sub" style="margin-top: 4px;">@VaultName</div>
+                    </div>
+                </div>
+
+                @if (_state.VaultClaimed)
+                {
+                    <div class="obs-row" style="justify-content: center; margin-top: 12px; gap: 8px;">
+                        <span class="obs-chip amber">算力点 +@_state.EarnedCredits</span>
+                        <span class="obs-chip violet">星尘 +@_state.EarnedStarDust</span>
+                        @if (_vaultResult != null)
+                        {
+                            <span class="obs-chip">经验 +@_vaultResult.Exp</span>
+                            @if (_vaultResult.LeveledUp)
+                            {
+                                <span class="obs-chip amber">升级 → Lv.@_vaultResult.NewLevel</span>
+                            }
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div style="margin-top: 12px;">
+                        <button class="obs-btn primary" disabled="@_busy" @onclick="ClaimVaultAsync">解密开启加密宝箱</button>
+                    </div>
+                }
+                <div class="obs-row" style="justify-content: center; margin-top: 16px; gap: 10px;">
+                    <button class="obs-btn" @onclick="BackToLobby">返回观测站</button>
+                    <button class="obs-btn" @onclick='() => Navigation.NavigateTo("/error-book")'>前往错题本复盘</button>
+                </div>
+            </div>
+        }
+        else if (_state.Status == GameRunStatus.Defeat)
+        {
+            @* ===================== 失败结算 ===================== *@
+            <div class="obs-panel" style="text-align: center;">
+                <div class="obs-row" style="justify-content: center; align-items: center; gap: 24px;">
+                    <div class="obs-navigator">
+                        <img src="/assets/ip/navigators/vega_hint.jpg" alt="Vega" onerror="this.style.display='none'" />
+                    </div>
+                    <div style="text-align: left; max-width: 420px;">
+                        <div class="obs-sub">本次突围中止</div>
+                        <div style="font-size: 1.4rem; font-weight: 800; margin: 4px 0;">护盾耗尽</div>
+                        <div class="obs-dim" style="line-height: 1.6;">
+                            局外算力点与星尘 <strong style="color: #34d399;">0 损失</strong>。错题已自动收入错题本，复盘后再战即可。
+                        </div>
+                        <div class="obs-row" style="gap: 6px; margin-top: 8px;">
+                            <span class="obs-chip">命中 @_state.CorrectCount / @_state.TotalTurns</span>
+                            <span class="obs-chip amber">安慰算力点 +@_state.EarnedCredits</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="obs-row" style="justify-content: center; margin-top: 16px; gap: 10px;">
+                    <button class="obs-btn primary" disabled="@_busy" @onclick="RestartSameMissionAsync">重整协议再战</button>
+                    <button class="obs-btn" @onclick='() => Navigation.NavigateTo("/error-book")'>前往错题本复盘</button>
+                    <button class="obs-btn ghost" @onclick="BackToLobby">返回观测站</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="obs-panel">
+                <div class="obs-dim">该对局已结束。</div>
+                <button class="obs-btn primary" style="margin-top: 10px;" @onclick="BackToLobby">返回观测站</button>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid? RunId { get; set; }
+
+    private ElementReference _root;
+    private System.Threading.Timer? _timer;
+
+    private bool _loading = true;
+    private bool _busy;
+    private bool _hit;
+    private bool _focusRoot;
+    private bool _needMath;
+    private bool _retryMode;
+    private Guid _userId = Guid.Empty;
+    private Guid? _loadedRunId;
+
+    private ObservatoryDashboardDto? _dashboard;
+    private List<BossMissionPreviewDto> _catalog = new();
+    private List<ProtocolCodexEntryDto> _codex = new();
+    private string _subjectFilter = string.Empty;
+
+    private BossRunStateDto? _state;
+    private BossTurnResolutionDto? _resolution;
+    private VaultClaimResultDto? _vaultResult;
+    private readonly HashSet<int> _selected = new();
+    private readonly HashSet<int> _disabledOpts = new();
+    private string _fillAnswer = string.Empty;
+    private string _hintText = string.Empty;
+    private DateTime _turnStart = DateTime.UtcNow;
+
+    private IEnumerable<string> Subjects => _catalog.Select(c => c.Subject).Distinct().OrderBy(s => s);
+    private IEnumerable<BossMissionPreviewDto> VisibleMissions =>
+        string.IsNullOrEmpty(_subjectFilter) ? _catalog : _catalog.Where(c => c.Subject == _subjectFilter);
+
+    private int ElapsedSeconds => (int)Math.Max(0, (DateTime.UtcNow - _turnStart).TotalSeconds);
+    private int CalmRemaining => _state == null ? 0 : Math.Max(0, _state.NextTurnCalmSeconds - ElapsedSeconds);
+    private int BossHpPercent => _state == null ? 0 : (int)Math.Round(100.0 * _state.BossHp / Math.Max(1, _state.BossMaxHp));
+    private bool HasAnswer => _state?.CurrentQuestion != null &&
+        (_state.CurrentQuestion.Type == QuestionType.FillInBlank ? !string.IsNullOrWhiteSpace(_fillAnswer) : _selected.Count > 0);
+
+    private string ContinueLabel
+    {
+        get
+        {
+            if (_resolution == null) return "继续";
+            if (_resolution.SecondChanceAvailable) return "重新作答";
+            if (_state == null) return "继续";
+            return _state.Status switch
+            {
+                GameRunStatus.Victory => "查看结算",
+                GameRunStatus.Defeat => "查看结算",
+                GameRunStatus.MidRunDraft => "选择局中协议",
+                _ => "下一回合"
+            };
+        }
+    }
+
+    private string VaultImage => _state == null ? string.Empty : _state.VaultTier switch
+    {
+        VaultTier.Epic => "/assets/ip/ui/vault_epic.svg",
+        VaultTier.Rare => "/assets/ip/ui/vault_rare.svg",
+        _ => "/assets/ip/ui/vault_common.svg"
+    };
+
+    private string VaultName => _state == null ? string.Empty : _state.VaultTier switch
+    {
+        VaultTier.Epic => "极境奇点箱",
+        VaultTier.Rare => "高密数据箱",
+        _ => "标准加密箱"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_userId == Guid.Empty)
+        {
+            var user = await GamificationService.GetCurrentUserAsync();
+            _userId = user.Id;
+        }
+        _loading = false;
+        if (_userId == Guid.Empty) return;
+
+        if (RunId.HasValue)
+        {
+            if (_loadedRunId != RunId)
+            {
+                _loadedRunId = RunId;
+                await LoadRunAsync();
+            }
+        }
+        else
+        {
+            _loadedRunId = null;
+            _state = null;
+            await LoadLobbyAsync();
+        }
+    }
+
+    private async Task LoadLobbyAsync()
+    {
+        _dashboard = await BossRunService.GetObservatoryDashboardAsync(_userId);
+        _catalog = await BossRunService.GetBossCatalogAsync(_userId);
+        _codex = await BossRunService.GetProtocolCodexAsync(_userId);
+    }
+
+    private async Task LoadRunAsync()
+    {
+        _resolution = null;
+        _vaultResult = null;
+        _hit = false;
+        _retryMode = false;
+        ResetAnswer();
+        _state = await BossRunService.GetRunStateAsync(RunId!.Value, _userId);
+        _turnStart = DateTime.UtcNow;
+        _focusRoot = true;
+        _needMath = true;
+    }
+
+    private void ResetAnswer()
+    {
+        _selected.Clear();
+        _disabledOpts.Clear();
+        _fillAnswer = string.Empty;
+        _hintText = string.Empty;
+        _turnStart = DateTime.UtcNow;
+    }
+
+    private void SetFilter(string subject) => _subjectFilter = subject;
+
+    private void BackToLobby() => Navigation.NavigateTo("/arena");
+
+    private async Task StartMissionAsync(BossMissionPreviewDto m)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var (ok, msg, state) = await BossRunService.StartBossRunAsync(_userId, m.Subject, m.Category, m.Mode, 5);
+            if (!ok || state == null)
+            {
+                Snackbar.Add(msg, Severity.Warning);
+                return;
+            }
+            Navigation.NavigateTo($"/arena/{state.RunId}");
+        }
+        finally { _busy = false; }
+    }
+
+    private void ResumeRunAsync()
+    {
+        if (_dashboard?.ActiveRun != null) Navigation.NavigateTo($"/arena/{_dashboard.ActiveRun.RunId}");
+    }
+
+    private async Task AbandonActiveAsync()
+    {
+        if (_dashboard?.ActiveRun == null) return;
+        await BossRunService.AbandonRunAsync(_dashboard.ActiveRun.RunId, _userId);
+        await LoadLobbyAsync();
+    }
+
+    private async Task AbandonCurrentAsync()
+    {
+        if (_state == null) return;
+        await BossRunService.AbandonRunAsync(_state.RunId, _userId);
+        Snackbar.Add("已放弃本次突围，错题记录已保留。", Severity.Info);
+        BackToLobby();
+    }
+
+    private async Task RestartSameMissionAsync()
+    {
+        if (_state == null || _busy) return;
+        _busy = true;
+        try
+        {
+            var (ok, msg, state) = await BossRunService.StartBossRunAsync(_userId, _state.Subject, _state.Category, _state.Mode, 5);
+            if (!ok || state == null) { Snackbar.Add(msg, Severity.Warning); return; }
+            Navigation.NavigateTo($"/arena/{state.RunId}");
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task UnlockAsync(string code)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var (ok, msg) = await BossRunService.UnlockProtocolAsync(_userId, code);
+            Snackbar.Add(msg, ok ? Severity.Success : Severity.Warning);
+            await LoadLobbyAsync();
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task PickCardAsync(string code)
+    {
+        if (_state == null || _busy) return;
+        _busy = true;
+        try
+        {
+            var (ok, msg, state) = await BossRunService.SelectTacticalCardAsync(_state.RunId, _userId, code);
+            if (!ok || state == null) { Snackbar.Add(msg, Severity.Warning); return; }
+            _state = state;
+            ResetAnswer();
+            _focusRoot = true;
+            _needMath = true;
+        }
+        finally { _busy = false; }
+    }
+
+    private void ToggleOption(int index)
+    {
+        if (_state?.CurrentQuestion == null || _disabledOpts.Contains(index)) return;
+        if (_state.CurrentQuestion.Type == QuestionType.MultipleChoice)
+        {
+            if (!_selected.Add(index)) _selected.Remove(index);
+        }
+        else
+        {
+            _selected.Clear();
+            _selected.Add(index);
+        }
+    }
+
+    private static string OptionLetter(string option, int index)
+    {
+        var prefix = Northtropic.Helpers.QuestionShuffleHelper.ExtractChoicePrefix(option ?? string.Empty);
+        if (!string.IsNullOrEmpty(prefix) && prefix.Length == 1 && char.IsLetter(prefix[0]))
+        {
+            return prefix.ToUpperInvariant();
+        }
+        return ((char)('A' + index)).ToString();
+    }
+
+    private string BuildAnswer()
+    {
+        var q = _state?.CurrentQuestion;
+        if (q == null) return string.Empty;
+        if (q.Type == QuestionType.FillInBlank) return (_fillAnswer ?? string.Empty).Trim();
+        return string.Join(",", _selected.OrderBy(i => i).Select(i => OptionLetter(q.Options[i], i)));
+    }
+
+    private async Task UseSupportAsync(string type)
+    {
+        if (_state == null || _busy) return;
+        _busy = true;
+        try
+        {
+            var res = await BossRunService.UseAiSupportAsync(_state.RunId, _userId, type);
+            if (!res.Success) { Snackbar.Add(res.Message, Severity.Warning); return; }
+            if (res.State != null) _state = res.State;
+            if (type == "socrates") _hintText = res.HintText;
+            if (type == "radar")
+            {
+                foreach (var i in res.DisabledOptionIndexes)
+                {
+                    _disabledOpts.Add(i);
+                    _selected.Remove(i);
+                }
+                if (res.DisabledOptionIndexes.Count == 0) _hintText = res.HintText;
+            }
+            _needMath = true;
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_state == null || _busy || _resolution != null) return;
+        if (_state.Status != GameRunStatus.InProgress || CalmRemaining > 0 || !HasAnswer) return;
+        _busy = true;
+        try
+        {
+            var res = await BossRunService.SubmitTurnAnswerAsync(_state.RunId, _userId, BuildAnswer(), ElapsedSeconds, _retryMode);
+            if (!res.Success) { Snackbar.Add(res.Message, Severity.Warning); return; }
+            _retryMode = false;
+            _resolution = res;
+            _hit = res.Damage > 0;
+            if (res.State != null) _state = res.State;
+            _needMath = true;
+            _focusRoot = true;
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (_resolution == null) return;
+        bool retry = _resolution.SecondChanceAvailable;
+        _resolution = null;
+        _hit = false;
+        if (retry)
+        {
+            _retryMode = true;
+            _selected.Clear();
+            _fillAnswer = string.Empty;
+        }
+        else
+        {
+            ResetAnswer();
+        }
+        _turnStart = DateTime.UtcNow;
+        _focusRoot = true;
+        _needMath = true;
+        await Task.CompletedTask;
+    }
+
+    private async Task ClaimVaultAsync()
+    {
+        if (_state == null || _busy || _state.Status != GameRunStatus.Victory || _state.VaultClaimed) return;
+        _busy = true;
+        try
+        {
+            var res = await BossRunService.ClaimVictoryVaultAsync(_state.RunId, _userId);
+            if (!res.Success) { Snackbar.Add(res.Message, Severity.Warning); return; }
+            _vaultResult = res;
+            _state = await BossRunService.GetRunStateAsync(_state.RunId, _userId);
+            Snackbar.Add($"加密宝箱已开启：算力点 +{res.Credits}，星尘 +{res.StarDust}", Severity.Success);
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (_state == null || _busy) return;
+        string key = e.Key ?? string.Empty;
+
+        if (_resolution != null)
+        {
+            if (key == "Enter" || key == " ") await ContinueAsync();
+            return;
+        }
+
+        if (_state.Status == GameRunStatus.InitialDraft || _state.Status == GameRunStatus.MidRunDraft)
+        {
+            if (key.Length == 1 && key[0] >= '1' && key[0] <= '3')
+            {
+                int i = key[0] - '1';
+                if (i < _state.DraftOptions.Count) await PickCardAsync(_state.DraftOptions[i].Code);
+            }
+            return;
+        }
+
+        if (_state.Status == GameRunStatus.InProgress && _state.CurrentQuestion != null)
+        {
+            var q = _state.CurrentQuestion;
+            if (q.Type != QuestionType.FillInBlank && key.Length == 1)
+            {
+                int idx = -1;
+                if (key[0] >= '1' && key[0] <= '9') idx = key[0] - '1';
+                else if (char.IsLetter(key[0])) idx = char.ToUpperInvariant(key[0]) - 'A';
+                if (idx >= 0 && idx < q.Options.Count) ToggleOption(idx);
+            }
+            if (key == "Enter") await SubmitAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _timer = new System.Threading.Timer(_ =>
+            {
+                if (_state?.Status == GameRunStatus.InProgress && _resolution == null)
+                {
+                    _ = InvokeAsync(StateHasChanged);
+                }
+            }, null, 1000, 1000);
+        }
+
+        if (_focusRoot)
+        {
+            _focusRoot = false;
+            try { await _root.FocusAsync(); } catch { }
+        }
+
+        if (_needMath)
+        {
+            _needMath = false;
+            try { await JS.InvokeVoidAsync("renderMathInElementScoped", ".obs-q-area"); } catch { }
+        }
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+}

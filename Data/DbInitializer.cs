@@ -229,6 +229,15 @@ namespace Northtropic.Data
 
                 // 安全补全 EvolutionClosedLoopInsights 表的新增列
                 SafeExecuteSql(context, @"ALTER TABLE ""EvolutionClosedLoopInsights"" ADD COLUMN ""DominantPaceStyle"" TEXT NOT NULL DEFAULT '稳健精进型';");
+
+                // 2.0 观测站：新表与新增列
+                EnsureObservatorySchema(context, isPostgres: false);
+            }
+
+            else if (context.Database.IsNpgsql())
+            {
+                // PostgreSQL 幂等补齐：EnsureCreated 不会为已存在的库补建新表/新列
+                EnsureObservatorySchema(context, isPostgres: true);
             }
 
             // 确保系统中存在 4 大体验账号 (管理员、学员李小明、家长李大强、名师张老师)
@@ -1012,6 +1021,126 @@ namespace Northtropic.Data
                 }
             }
             catch { }
+        }
+
+        private static readonly (string Name, string Kind)[] GameRunSessionColumns =
+        {
+            ("Id", "guid"), ("UserId", "guid"), ("Mode", "int"), ("Subject", "str"), ("Category", "str"),
+            ("BossCode", "str"), ("BossName", "str"), ("BossImagePath", "str"), ("Status", "int"),
+            ("PlayerHp", "int"), ("PlayerMaxHp", "int"), ("OverclockCharge", "int"), ("CurrentCombo", "int"), ("MaxCombo", "int"),
+            ("BossHp", "int"), ("BossMaxHp", "int"), ("CurrentTurn", "int"), ("TotalTurns", "int"),
+            ("CorrectCount", "int"), ("AnsweredCount", "int"),
+            ("QuestionIdsJson", "str"), ("ActiveProtocolCodesJson", "str"), ("PendingDraftOptionsJson", "str"), ("StepElapsedSecondsJson", "str"),
+            ("AllInBetActive", "bool"), ("AllInBetFailed", "bool"), ("NextTurnSnipeActive", "bool"),
+            ("NextTurnTimeLimitSeconds", "int"), ("NextTurnCalmSeconds", "int"),
+            ("AegisShieldCharges", "int"), ("SocratesCharges", "int"), ("RadarCharges", "int"), ("SecondChanceCharges", "int"),
+            ("NanoRepairStreak", "int"), ("FastStreakCount", "int"),
+            ("EarnedCredits", "int"), ("EarnedStarDust", "int"), ("VaultTier", "int"), ("VaultClaimed", "bool"),
+            ("StartedAt", "dt"), ("CompletedAt", "dtn")
+        };
+
+        private static readonly (string Name, string Kind)[] UserStarNodeProgressColumns =
+        {
+            ("Id", "guid"), ("UserId", "guid"), ("Subject", "str"), ("Category", "str"),
+            ("BossClearsCount", "int"), ("FlawlessHighDiffClears", "int"), ("BestRunTotalSeconds", "int"),
+            ("BestGhostStepsJson", "str"), ("FirstGoldenClaimed", "bool"), ("LastClearedAt", "dtn")
+        };
+
+        private static readonly (string Name, string Kind)[] UserUnlockItemColumns =
+        {
+            ("Id", "guid"), ("UserId", "guid"), ("ItemType", "int"), ("ItemCode", "str"), ("UnlockedAt", "dt")
+        };
+
+        private static readonly (string Name, string Kind)[] StudyPlanColumns =
+        {
+            ("Id", "guid"), ("UserId", "guid"), ("Title", "str"), ("Status", "int"), ("StartDate", "dt"), ("TargetEndDate", "dt"),
+            ("CompletedDate", "dtn"), ("DailyTargetQuestions", "int"), ("TargetAccuracyRate", "dbl"), ("PlanGoalSummary", "str"),
+            ("SupervisionNudgeCount", "int"), ("LastSupervisedAt", "dtn"), ("LatestSupervisionMessage", "str"),
+            ("CreatedAt", "dt"), ("UpdatedAt", "dt")
+        };
+
+        private static readonly (string Name, string Kind)[] StudyPlanTaskColumns =
+        {
+            ("Id", "guid"), ("StudyPlanId", "guid"), ("Title", "str"), ("Subject", "str"), ("Category", "str"),
+            ("TaskType", "int"), ("TargetCount", "int"), ("CompletedCount", "int"), ("CorrectCount", "int"),
+            ("TargetAccuracy", "dbl"), ("IsCompleted", "bool"), ("CompletedAt", "dtn"), ("CreatedAt", "dt")
+        };
+
+        private static readonly (string Name, string Kind)[] EvolutionInsightColumns =
+        {
+            ("Id", "guid"), ("UserId", "guid"), ("AnalyzedAt", "dt"), ("EvaluationStatus", "int"),
+            ("AccuracyDelta", "dbl"), ("SpeedDeltaSeconds", "dbl"), ("WeaknessOvercomeCount", "int"),
+            ("PurifiedErrorsCount", "int"), ("PotentialScore", "int"), ("FailureReasonsCsv", "str"),
+            ("RootCauseDiagnosis", "str"), ("CorrectivePrescription", "str"), ("SuccessExperiencesCsv", "str"),
+            ("SuccessExperienceSummary", "str"), ("NextEvolutionStrategy", "str"), ("DominantPaceStyle", "str"),
+            ("CognitivePaceInsight", "str"), ("MomentumPraiseBadge", "str")
+        };
+
+        private static string BuildCreateTableSql(string table, bool pg, (string Name, string Kind)[] columns)
+        {
+            var defs = new List<string>();
+            for (int i = 0; i < columns.Length; i++)
+            {
+                var (name, kind) = columns[i];
+                string type = kind switch
+                {
+                    "guid" => pg ? "uuid NOT NULL" : "TEXT NOT NULL",
+                    "str" => pg ? "text NOT NULL DEFAULT ''" : "TEXT NOT NULL DEFAULT ''",
+                    "int" => pg ? "integer NOT NULL DEFAULT 0" : "INTEGER NOT NULL DEFAULT 0",
+                    "bool" => pg ? "boolean NOT NULL DEFAULT false" : "INTEGER NOT NULL DEFAULT 0",
+                    "dbl" => pg ? "double precision NOT NULL DEFAULT 0" : "REAL NOT NULL DEFAULT 0",
+                    "dt" => pg ? "timestamp without time zone NOT NULL DEFAULT '2026-01-01'" : "TEXT NOT NULL DEFAULT '2026-01-01'",
+                    _ => pg ? "timestamp without time zone NULL" : "TEXT NULL"
+                };
+                if (i == 0) type += " PRIMARY KEY";
+                defs.Add($"\"{name}\" {type}");
+            }
+            return $"CREATE TABLE IF NOT EXISTS \"{table}\" ({string.Join(", ", defs)})";
+        }
+
+        /// <summary>
+        /// 2.0 北回归线观测站：幂等补齐 Boss 对局 / 星图节点 / 解锁物品 三张新表与 Users 新增列。
+        /// PostgreSQL 分支同时补齐学习计划与闭环洞察表，修复 EnsureCreated 无法为既有库增量建表的迁移断层。
+        /// </summary>
+        private static void EnsureObservatorySchema(AppDbContext context, bool isPostgres)
+        {
+            if (isPostgres)
+            {
+                SafeExecuteSql(context, BuildCreateTableSql("StudyPlans", true, StudyPlanColumns));
+                SafeExecuteSql(context, BuildCreateTableSql("StudyPlanTasks", true, StudyPlanTaskColumns));
+                SafeExecuteSql(context, BuildCreateTableSql("EvolutionClosedLoopInsights", true, EvolutionInsightColumns));
+                SafeExecuteSql(context, "ALTER TABLE \"EvolutionClosedLoopInsights\" ADD COLUMN IF NOT EXISTS \"CognitivePaceInsight\" text NOT NULL DEFAULT ''");
+                SafeExecuteSql(context, "ALTER TABLE \"EvolutionClosedLoopInsights\" ADD COLUMN IF NOT EXISTS \"MomentumPraiseBadge\" text NOT NULL DEFAULT ''");
+            }
+            else
+            {
+                SafeExecuteSql(context, "ALTER TABLE \"EvolutionClosedLoopInsights\" ADD COLUMN \"CognitivePaceInsight\" TEXT NOT NULL DEFAULT ''");
+                SafeExecuteSql(context, "ALTER TABLE \"EvolutionClosedLoopInsights\" ADD COLUMN \"MomentumPraiseBadge\" TEXT NOT NULL DEFAULT ''");
+            }
+
+            SafeExecuteSql(context, BuildCreateTableSql("GameRunSessions", isPostgres, GameRunSessionColumns));
+            SafeExecuteSql(context, BuildCreateTableSql("UserStarNodeProgresses", isPostgres, UserStarNodeProgressColumns));
+            SafeExecuteSql(context, BuildCreateTableSql("UserUnlockItems", isPostgres, UserUnlockItemColumns));
+
+            SafeExecuteSql(context, "CREATE INDEX IF NOT EXISTS \"IX_GameRunSessions_UserId_Status\" ON \"GameRunSessions\" (\"UserId\", \"Status\")");
+            SafeExecuteSql(context, "CREATE INDEX IF NOT EXISTS \"IX_GameRunSessions_UserId_StartedAt\" ON \"GameRunSessions\" (\"UserId\", \"StartedAt\")");
+            SafeExecuteSql(context, "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_UserStarNodeProgresses_UserId_Subject_Category\" ON \"UserStarNodeProgresses\" (\"UserId\", \"Subject\", \"Category\")");
+            SafeExecuteSql(context, "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_UserUnlockItems_UserId_ItemType_ItemCode\" ON \"UserUnlockItems\" (\"UserId\", \"ItemType\", \"ItemCode\")");
+
+            if (isPostgres)
+            {
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"StarDust\" integer NOT NULL DEFAULT 0");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"EquippedNavigatorId\" text NOT NULL DEFAULT 'vega_default'");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"EquippedTerminalSkin\" text NOT NULL DEFAULT 'obsidian_grid'");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"StreakFreezeCount\" integer NOT NULL DEFAULT 1");
+            }
+            else
+            {
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN \"StarDust\" INTEGER NOT NULL DEFAULT 0");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN \"EquippedNavigatorId\" TEXT NOT NULL DEFAULT 'vega_default'");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN \"EquippedTerminalSkin\" TEXT NOT NULL DEFAULT 'obsidian_grid'");
+                SafeExecuteSql(context, "ALTER TABLE \"Users\" ADD COLUMN \"StreakFreezeCount\" INTEGER NOT NULL DEFAULT 1");
+            }
         }
 
         private static void SafeExecuteSql(AppDbContext context, string sql)

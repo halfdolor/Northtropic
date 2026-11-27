@@ -326,6 +326,14 @@
                     </MudText>
                 </div>
 
+                <!-- 星尘 (2.0 硬通货) -->
+                <div class="d-flex align-center gap-1 px-3 py-1 glass-card" style="border-radius: 20px;">
+                    <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Color="Color.Secondary" Size="Size.Small" />
+                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold">
+                        @_currentUser.StarDust 星尘
+                    </MudText>
+                </div>
+
                 <!-- 等级 & 经验条 -->
                 <div class="d-flex align-center gap-2 px-3 py-1 glass-card" style="border-radius: 20px; min-width: 140px;">
                     <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled" Style="font-weight: 800;">
@@ -492,6 +500,9 @@
                 <MudNavMenu Class="mt-4">
                     <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard" IconColor="Color.Primary">
                         主面板
+                    </MudNavLink>
+                    <MudNavLink Href="/arena" Icon="@Icons.Material.Filled.RocketLaunch" IconColor="Color.Secondary">
+                        极境突围
                     </MudNavLink>
                     <MudNavLink Href="/practice" Icon="@Icons.Material.Filled.SportsEsports" IconColor="Color.Primary">
                         刷题中心

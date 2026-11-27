@@ -151,6 +151,19 @@ namespace Northtropic.Models
         public string ParentEncouragementNote { get; set; } = string.Empty;
         public DateTime? ParentNoteUpdatedAt { get; set; }
 
+        // ===== 2.0 北回归线观测站：双货币与个性化装备 =====
+        // 星尘 (硬通货)：仅由 Boss 通关 / 裂隙清剿 / 精通节点等高价值学习行为产出；算力点复用 Coins
+        public int StarDust { get; set; } = 0;
+
+        [MaxLength(64)]
+        public string EquippedNavigatorId { get; set; } = "vega_default";
+
+        [MaxLength(64)]
+        public string EquippedTerminalSkin { get; set; } = "obsidian_grid";
+
+        // 连胜护火冻结卡数量
+        public int StreakFreezeCount { get; set; } = 1;
+
         // 权限判断辅助计算属性
         public bool CanManageUsers => Role == UserRole.SuperAdmin;
         public bool CanAccessSystemConfig => Role == UserRole.SuperAdmin;

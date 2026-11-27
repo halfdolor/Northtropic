@@ -524,3 +524,108 @@ kbd.shortcut-badge {
     box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
 }
 
+
+/* =====================================================================
+   2.0 北回归线观测站 (Northtropic Observatory) — 极境突围战术终端
+   命名空间 .obs-* ；使用原生元素，避免被各主题 .mud-paper 强制白底覆盖
+   ===================================================================== */
+.obs-terminal {
+    --obs-bg: #0b1120;
+    --obs-panel: #111a2e;
+    --obs-panel-2: #0f1626;
+    --obs-line: rgba(56, 189, 248, 0.28);
+    --obs-ice: #38bdf8;
+    --obs-violet: #a78bfa;
+    --obs-amber: #fbbf24;
+    --obs-red: #f87171;
+    --obs-green: #34d399;
+    --obs-text: #e6edf7;
+    --obs-text-dim: #8fa3bf;
+    color: var(--obs-text);
+    background: radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.10), transparent 55%), radial-gradient(circle at 100% 100%, rgba(167, 139, 250, 0.10), transparent 50%), var(--obs-bg);
+    border: 1px solid var(--obs-line);
+    border-radius: 16px;
+    padding: 20px;
+    outline: none;
+    min-height: 70vh;
+}
+.obs-terminal h1, .obs-terminal h2, .obs-terminal h3, .obs-terminal h4, .obs-terminal p, .obs-terminal span, .obs-terminal div, .obs-terminal label { color: inherit; }
+.obs-dim { color: var(--obs-text-dim) !important; }
+.obs-title { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; margin: 0; }
+.obs-sub { font-size: 0.82rem; color: var(--obs-text-dim) !important; letter-spacing: 0.06em; }
+.obs-panel { background: var(--obs-panel); border: 1px solid var(--obs-line); border-radius: 14px; padding: 16px; }
+.obs-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.obs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.obs-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: rgba(56, 189, 248, 0.12); border: 1px solid var(--obs-line); color: var(--obs-text) !important; }
+.obs-chip.amber { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.4); }
+.obs-chip.violet { background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.45); }
+.obs-chip.red { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.45); }
+
+.obs-btn { cursor: pointer; border: 1px solid var(--obs-ice); background: rgba(56, 189, 248, 0.14); color: var(--obs-text) !important; padding: 9px 18px; border-radius: 10px; font-weight: 700; font-size: 0.92rem; transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
+.obs-btn:hover:not(:disabled) { background: rgba(56, 189, 248, 0.28); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2); }
+.obs-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.obs-btn.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; }
+.obs-btn.ghost { background: transparent; border-color: var(--obs-line); color: var(--obs-text-dim) !important; }
+.obs-btn.danger { border-color: var(--obs-red); background: rgba(248, 113, 113, 0.14); }
+
+/* 领航员 / Boss 立绘 */
+.obs-navigator { width: 150px; height: 200px; border-radius: 14px; overflow: hidden; border: 1px solid var(--obs-line); background: var(--obs-panel-2); flex-shrink: 0; position: relative; }
+.obs-navigator img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.obs-navigator.sm { width: 96px; height: 128px; }
+.obs-navigator.slide-in img { animation: obsSlideIn 0.35s ease-out; }
+.obs-boss-img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; border: 1px solid var(--obs-line); background: var(--obs-panel-2); flex-shrink: 0; }
+.obs-boss-img.lg { width: 120px; height: 120px; }
+.obs-speech { background: var(--obs-panel-2); border: 1px solid var(--obs-line); border-left: 3px solid var(--obs-ice); border-radius: 10px; padding: 10px 14px; font-size: 0.92rem; line-height: 1.55; }
+
+/* Boss 血条 / 护盾 / 超频 */
+.obs-hp-track { height: 12px; border-radius: 8px; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); overflow: hidden; }
+.obs-hp-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.35s ease; }
+.obs-hp-fill.hit { animation: obsShake 0.25s linear; }
+.obs-shields { display: inline-flex; gap: 6px; }
+.obs-shield { width: 22px; height: 26px; clip-path: polygon(50% 0, 100% 18%, 100% 62%, 50% 100%, 0 62%, 0 18%); background: linear-gradient(180deg, #38bdf8, #0ea5e9); filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6)); transition: all 0.25s ease; }
+.obs-shield.lost { background: rgba(143, 163, 191, 0.18); filter: none; }
+.obs-oc-track { display: inline-flex; gap: 5px; }
+.obs-oc-cell { width: 26px; height: 10px; border-radius: 4px; background: rgba(167, 139, 250, 0.15); border: 1px solid rgba(167, 139, 250, 0.4); transition: all 0.25s ease; }
+.obs-oc-cell.on { background: linear-gradient(90deg, #a78bfa, #38bdf8); box-shadow: 0 0 10px rgba(167, 139, 250, 0.7); }
+.obs-oc-cell.full { animation: obsPulse 0.9s ease-in-out infinite; }
+
+/* 战术协议卡 */
+.obs-card-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.obs-tcard { position: relative; cursor: pointer; background: var(--obs-panel); border: 1.5px solid var(--card-accent, var(--obs-line)); border-radius: 14px; padding: 16px; transition: transform 0.25s ease, box-shadow 0.25s ease; text-align: left; color: var(--obs-text) !important; }
+.obs-tcard:hover { transform: translateY(-4px); box-shadow: 0 10px 30px color-mix(in srgb, var(--card-accent, #38bdf8) 35%, transparent); }
+.obs-tcard.locked { opacity: 0.55; cursor: default; }
+.obs-tcard .glyph { font-size: 1.7rem; line-height: 1; color: var(--card-accent, var(--obs-ice)) !important; }
+.obs-tcard .name { font-weight: 800; font-size: 1.05rem; margin-top: 6px; }
+.obs-tcard .tag { font-size: 0.72rem; letter-spacing: 0.05em; color: var(--obs-text-dim) !important; }
+.obs-tcard .summary { font-size: 0.86rem; line-height: 1.5; margin-top: 8px; }
+.obs-tcard .hotkey { position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--obs-line); display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; color: var(--obs-text-dim) !important; }
+.obs-tcard.rarity-1 { box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.2) inset; }
+.obs-tcard.rarity-2 { box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35) inset; }
+
+/* 答题区 */
+.obs-q-stem { font-size: 1.08rem; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.obs-opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer; background: var(--obs-panel-2); border: 1px solid var(--obs-line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; color: var(--obs-text) !important; transition: all 0.2s ease; font-size: 0.98rem; }
+.obs-opt:hover:not(:disabled) { border-color: var(--obs-ice); background: rgba(56, 189, 248, 0.10); }
+.obs-opt.selected { border-color: var(--obs-ice); background: rgba(56, 189, 248, 0.22); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+.obs-opt.disabled { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
+.obs-input { width: 100%; background: var(--obs-panel-2); color: var(--obs-text); border: 1px solid var(--obs-line); border-radius: 10px; padding: 12px 14px; font-size: 1rem; outline: none; }
+.obs-input:focus { border-color: var(--obs-ice); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+.obs-feedback { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--obs-line); animation: obsSlideIn 0.3s ease-out; }
+.obs-feedback.ok { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.08); }
+.obs-feedback.bad { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.08); }
+.obs-hint-box { border: 1px dashed rgba(167, 139, 250, 0.6); background: rgba(167, 139, 250, 0.08); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; font-size: 0.9rem; line-height: 1.6; }
+
+/* 结算 */
+.obs-vault { width: 168px; height: 168px; cursor: pointer; transition: transform 0.3s ease, filter 0.3s ease; filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45)); }
+.obs-vault:hover { transform: scale(1.06) rotate(-1deg); }
+.obs-vault.tier-2 { filter: drop-shadow(0 0 20px rgba(167, 139, 250, 0.6)); }
+.obs-vault.tier-3 { filter: drop-shadow(0 0 24px rgba(251, 191, 36, 0.75)); animation: obsPulse 1.4s ease-in-out infinite; }
+.obs-grade { font-size: 3rem; font-weight: 900; letter-spacing: 0.08em; background: linear-gradient(135deg, #fde68a, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+
+@keyframes obsSlideIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes obsShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes obsPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+/* 首页观测站横幅 */
+.obs-banner { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: linear-gradient(135deg, #0b1120, #14213d); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 16px; padding: 14px 18px; color: #e6edf7; }
+.obs-banner * { color: inherit; }

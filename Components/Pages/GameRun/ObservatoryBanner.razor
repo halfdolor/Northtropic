@@ -1,0 +1,55 @@
+@using Northtropic.Services.GameRun
+@inject IBossRunService BossRunService
+@inject IGamificationService GamificationService
+@inject NavigationManager Navigation
+
+@if (_dashboard != null && _dashboard.UserId != Guid.Empty)
+{
+    <div class="obs-banner mb-6">
+        <div class="obs-navigator sm" style="width: 84px; height: 112px;">
+            <img src="@_dashboard.NavigatorImagePath" alt="Vega" onerror="this.style.display='none'" />
+        </div>
+        <div style="flex: 1; min-width: 240px;">
+            <div class="obs-sub">北回归线观测站 · 今日战术推演</div>
+            <div class="obs-speech" style="margin-top: 6px;"><strong>Vega</strong>：@_dashboard.NavigatorLine</div>
+            <div class="obs-row" style="margin-top: 8px; gap: 6px;">
+                <span class="obs-chip amber">算力点 @_dashboard.Credits</span>
+                <span class="obs-chip violet">星尘 @_dashboard.StarDust</span>
+                @if (_dashboard.RecommendedMission != null)
+                {
+                    <span class="obs-chip">推荐：@_dashboard.RecommendedMission.Subject · @_dashboard.RecommendedMission.Category</span>
+                }
+            </div>
+        </div>
+        <div class="obs-row" style="gap: 8px;">
+            @if (_dashboard.ActiveRun != null)
+            {
+                <button class="obs-btn primary" @onclick='() => Navigation.NavigateTo($"/arena/{_dashboard.ActiveRun.RunId}")'>继续突围</button>
+            }
+            <button class="obs-btn @(_dashboard.ActiveRun == null ? "primary" : "")" @onclick='() => Navigation.NavigateTo("/arena")'>
+                @(_dashboard.ActiveRun == null ? "发起 Boss 突围" : "进入观测站")
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private ObservatoryDashboardDto? _dashboard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = await GamificationService.GetCurrentUserAsync();
+            if (user.Id != Guid.Empty && user.Role == Northtropic.Models.UserRole.Student)
+            {
+                _dashboard = await BossRunService.GetObservatoryDashboardAsync(user.Id);
+            }
+        }
+        catch
+        {
+            // 横幅为增强入口，加载失败不得影响首页其它功能
+            _dashboard = null;
+        }
+    }
+}

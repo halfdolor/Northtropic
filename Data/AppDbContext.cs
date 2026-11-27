@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Northtropic.Models;
+using Northtropic.Models.GameRun;
 
 namespace Northtropic.Data
 {
@@ -26,6 +27,9 @@ namespace Northtropic.Data
         public DbSet<StudyPlan> StudyPlans { get; set; } = null!;
         public DbSet<StudyPlanTask> StudyPlanTasks { get; set; } = null!;
         public DbSet<EvolutionClosedLoopInsight> EvolutionClosedLoopInsights { get; set; } = null!;
+        public DbSet<GameRunSession> GameRunSessions { get; set; } = null!;
+        public DbSet<UserStarNodeProgress> UserStarNodeProgresses { get; set; } = null!;
+        public DbSet<UserUnlockItem> UserUnlockItems { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,6 +93,18 @@ namespace Northtropic.Data
                 .HasIndex(c => new { c.Grade, c.Subject });
             modelBuilder.Entity<CurriculumSubjectConfig>()
                 .HasIndex(c => c.Grade);
+
+            // 2.0 观测站：Boss 突围对局 / 星图节点进度 / 解锁物品 索引配置
+            modelBuilder.Entity<GameRunSession>()
+                .HasIndex(g => new { g.UserId, g.Status });
+            modelBuilder.Entity<GameRunSession>()
+                .HasIndex(g => new { g.UserId, g.StartedAt });
+            modelBuilder.Entity<UserStarNodeProgress>()
+                .HasIndex(n => new { n.UserId, n.Subject, n.Category })
+                .IsUnique();
+            modelBuilder.Entity<UserUnlockItem>()
+                .HasIndex(u => new { u.UserId, u.ItemType, u.ItemCode })
+                .IsUnique();
 
             var parentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
             var studentId = Guid.Parse("33333333-3333-3333-3333-333333333333");

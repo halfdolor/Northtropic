@@ -77,6 +77,8 @@ builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<IAppModeService, AppModeService>();
 builder.Services.AddSingleton<IAppVersionService, AppVersionService>();
+builder.Services.AddSingleton<Northtropic.Services.GameRun.ITacticalCardRegistry, Northtropic.Services.GameRun.TacticalCardRegistry>();
+builder.Services.AddScoped<Northtropic.Services.GameRun.IBossRunService, Northtropic.Services.GameRun.BossRunService>();
 
 // 4. 添加 Razor Components 与 Server 交互模式
 builder.Services.AddRazorComponents()
